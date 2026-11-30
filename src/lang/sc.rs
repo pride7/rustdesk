@@ -831,5 +831,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("wayland-drm-tip", ""),
         ("login-wayland-drm-tip", ""),
         ("Keyboard mode", "Modalidade de tecladu"),
+        ("Remote display scale", ""),
+        ("Original scale", ""),
     ].iter().cloned().collect();
 }
