@@ -2027,6 +2027,7 @@ impl Connection {
                 "supported_privacy_mode_impl".into(),
                 json!(privacy_mode::get_supported_privacy_mode_impl()),
             );
+            platform_additions.insert("support_display_scale".into(), json!(true));
         }
         #[cfg(target_os = "macos")]
         {
@@ -4093,6 +4094,12 @@ impl Connection {
                             self.change_resolution(Some(dr.display as _), &dr.resolution);
                         }
                     }
+                    #[cfg(windows)]
+                    Some(misc::Union::ChangeDisplayScale(ds)) => {
+                        if !self.view_camera {
+                            self.change_display_scale(&ds);
+                        }
+                    }
                     Some(misc::Union::AutoAdjustFps(fps)) => video_service::VIDEO_QOS
                         .lock()
                         .unwrap()
@@ -4947,6 +4954,24 @@ impl Connection {
                 }
             }
         }
+    }
+
+    // Like `change_resolution`, needs the keyboard permission.
+    #[cfg(windows)]
+    fn change_display_scale(&self, ds: &DisplayScale) {
+        if !self.keyboard {
+            return;
+        }
+        let Ok(displays) = display_service::try_get_displays() else {
+            return;
+        };
+        let Some(display) = usize::try_from(ds.display)
+            .ok()
+            .and_then(|i| displays.get(i))
+        else {
+            return;
+        };
+        display_service::change_display_scale(display.name(), ds.percent.max(0) as u32);
     }
 
     pub async fn handle_voice_call(&mut self, accepted: bool) {
@@ -7240,6 +7265,8 @@ mod raii {
                 }
                 #[cfg(not(any(target_os = "android", target_os = "ios")))]
                 display_service::restore_resolutions();
+                #[cfg(windows)]
+                display_service::restore_display_scales();
                 #[cfg(windows)]
                 let _ = virtual_display_manager::reset_all();
                 #[cfg(target_os = "linux")]

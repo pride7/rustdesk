@@ -1770,6 +1770,8 @@ class _DisplayMenuState extends State<_DisplayMenu> {
             ffi: widget.ffi,
             screenAdjustor: _screenAdjustor,
           ),
+        if (ffi.connType == ConnType.defaultConn)
+          _DisplayScaleMenu(ffi: widget.ffi),
         if (showVirtualDisplayMenu(ffi) && ffi.connType == ConnType.defaultConn)
           _SubmenuButton(
             ffi: widget.ffi,
@@ -2212,6 +2214,67 @@ class _RectValueThumbShape extends SliderComponentShape {
     tp.layout(maxWidth: width - 4);
     tp.paint(
         canvas, Offset(center.dx - tp.width / 2, center.dy - tp.height / 2));
+  }
+}
+
+/// Sets the Windows display scale of the peer's current display, the "Scale" of
+/// its display settings: text and apps get larger at the same resolution, and
+/// the whole screen still fits the window. The peer restores the scale when
+/// the last controller disconnects.
+class _DisplayScaleMenu extends StatelessWidget {
+  final FFI ffi;
+  const _DisplayScaleMenu({Key? key, required this.ffi}) : super(key: key);
+
+  static const List<int> _percents = [100, 125, 150, 175, 200, 225, 250, 300];
+  // Session and display -> the scale chosen here; absent when unchanged. The
+  // session sends it again after a reconnect, so it stays in effect.
+  static final Map<String, int> _chosen = {};
+
+  @override
+  Widget build(BuildContext context) {
+    final pi = ffi.ffiModel.pi;
+    final display = pi.currentDisplay;
+    if (isWeb ||
+        pi.platform != kPeerPlatformWindows ||
+        pi.platformAdditions[kPlatformAdditionsSupportDisplayScale] != true ||
+        !ffi.ffiModel.keyboard ||
+        display == kAllDisplayValue) {
+      return Offstage();
+    }
+    final key = '${ffi.sessionId}/$display';
+    void onChanged(int? percent) {
+      if (percent == null) return;
+      if (percent == 0) {
+        _chosen.remove(key);
+      } else {
+        _chosen[key] = percent;
+      }
+      bind.sessionChangeDisplayScale(
+          sessionId: ffi.sessionId, display: display, percent: percent);
+    }
+
+    final groupValue = _chosen[key] ?? 0;
+    return _SubmenuButton(
+      ffi: ffi,
+      menuChildren: [
+        RdoMenuButton<int>(
+          value: 0,
+          groupValue: groupValue,
+          onChanged: onChanged,
+          child: Text(translate('Original scale')),
+          ffi: ffi,
+        ),
+        Divider(),
+        ..._percents.map((p) => RdoMenuButton<int>(
+              value: p,
+              groupValue: groupValue,
+              onChanged: onChanged,
+              child: Text('$p%'),
+              ffi: ffi,
+            )),
+      ],
+      child: Text(translate('Remote display scale')),
+    );
   }
 }
 

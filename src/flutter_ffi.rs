@@ -978,6 +978,14 @@ pub fn session_change_resolution(session_id: SessionID, display: i32, width: i32
     }
 }
 
+/// Changes the Windows scale of the peer's `display` to `percent`, or restores
+/// it with 0.
+pub fn session_change_display_scale(session_id: SessionID, display: i32, percent: i32) {
+    if let Some(session) = sessions::get_session_by_session_id(&session_id) {
+        session.change_display_scale(display, percent);
+    }
+}
+
 pub fn session_set_size(session_id: SessionID, display: usize, width: usize, height: usize) {
     super::flutter::session_set_size(session_id, display, width, height)
 }
