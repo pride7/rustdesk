@@ -252,6 +252,8 @@ class DesktopTab extends StatefulWidget {
   final Color? selectedTabBackgroundColor;
   final Color? unSelectedTabBackgroundColor;
   final Color? selectedBorderColor;
+  // When set, the selected tab is drawn as a card with these corners.
+  final BorderRadius? selectedTabRadius;
 
   final DesktopTabController controller;
 
@@ -277,6 +279,7 @@ class DesktopTab extends StatefulWidget {
     this.selectedTabBackgroundColor,
     this.unSelectedTabBackgroundColor,
     this.selectedBorderColor,
+    this.selectedTabRadius,
   }) : super(key: key);
 
   static RxString tablabelGetter(String peerId) {
@@ -314,6 +317,7 @@ class _DesktopTabState extends State<DesktopTab>
   Color? get unSelectedTabBackgroundColor =>
       widget.unSelectedTabBackgroundColor;
   Color? get selectedBorderColor => widget.selectedBorderColor;
+  BorderRadius? get selectedTabRadius => widget.selectedTabRadius;
   DesktopTabController get controller => widget.controller;
   RxList<String> get invisibleTabKeys => widget.invisibleTabKeys;
   Debouncer get _scrollDebounce => widget._scrollDebounce;
@@ -691,6 +695,7 @@ class _DesktopTabState extends State<DesktopTab>
                               unSelectedTabBackgroundColor:
                                   unSelectedTabBackgroundColor,
                               selectedBorderColor: selectedBorderColor,
+                              selectedTabRadius: selectedTabRadius,
                             ))),
                   ],
                 ))),
@@ -941,6 +946,7 @@ class _ListView extends StatelessWidget {
   final Color? selectedTabBackgroundColor;
   final Color? selectedBorderColor;
   final Color? unSelectedTabBackgroundColor;
+  final BorderRadius? selectedTabRadius;
 
   Rx<DesktopTabState> get state => controller.state;
 
@@ -954,6 +960,7 @@ class _ListView extends StatelessWidget {
     this.selectedTabBackgroundColor,
     this.unSelectedTabBackgroundColor,
     this.selectedBorderColor,
+    this.selectedTabRadius,
   });
 
   /// Check whether to show ListView
@@ -1025,6 +1032,7 @@ class _ListView extends StatelessWidget {
                         MyTheme.tabbar(context).selectedTabBackgroundColor,
                     unSelectedTabBackgroundColor: unSelectedTabBackgroundColor,
                     selectedBorderColor: selectedBorderColor,
+                    selectedTabRadius: selectedTabRadius,
                   ),
                 );
                 return GestureDetector(
@@ -1052,6 +1060,7 @@ class _Tab extends StatefulWidget {
   final Color? selectedTabBackgroundColor;
   final Color? unSelectedTabBackgroundColor;
   final Color? selectedBorderColor;
+  final BorderRadius? selectedTabRadius;
 
   const _Tab({
     Key? key,
@@ -1071,6 +1080,7 @@ class _Tab extends StatefulWidget {
     this.selectedTabBackgroundColor,
     this.unSelectedTabBackgroundColor,
     this.selectedBorderColor,
+    this.selectedTabRadius,
   }) : super(key: key);
 
   @override
@@ -1153,8 +1163,62 @@ class _TabState extends State<_Tab> with RestorationMixin {
     );
   }
 
+  // The selected tab stands on the bar as a card with rounded corners.
+  Widget _buildCard(BuildContext context) {
+    const topGap = 4.0;
+    final isSelected = widget.index == widget.selected;
+    final showDivider =
+        widget.index != widget.selected - 1 && widget.index != widget.selected;
+    RxBool hover = restoreHover.value.obs;
+    return Ink(
+      child: InkWell(
+        onHover: (value) {
+          hover.value = value;
+          restoreHover.value = value;
+        },
+        onTap: () => widget.onTap(),
+        child: Row(
+          children: [
+            Container(
+              height: _kTabBarHeight - topGap,
+              margin: const EdgeInsets.only(top: topGap),
+              padding: const EdgeInsets.only(left: 10, right: 5),
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? widget.selectedTabBackgroundColor
+                    : widget.unSelectedTabBackgroundColor,
+                borderRadius: isSelected ? widget.selectedTabRadius : null,
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  _buildTabContent(),
+                  Obx(() => _CloseButton(
+                        visible: hover.value && widget.closable,
+                        tabSelected: isSelected,
+                        onClose: () => widget.onClose(),
+                      )),
+                ],
+              ),
+            ),
+            Offstage(
+              offstage: !showDivider,
+              child: VerticalDivider(
+                width: 1,
+                indent: _kDividerIndent,
+                endIndent: _kDividerIndent,
+                color: MyTheme.tabbar(context).dividerColor,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (widget.selectedTabRadius != null) return _buildCard(context);
     bool isSelected = widget.index == widget.selected;
     bool showDivider =
         widget.index != widget.selected - 1 && widget.index != widget.selected;

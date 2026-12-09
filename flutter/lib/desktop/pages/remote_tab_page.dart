@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_hbb/common.dart';
+import 'package:flutter_hbb/common/formatter/id_formatter.dart';
 import 'package:flutter_hbb/common/shared_state.dart';
 import 'package:flutter_hbb/consts.dart';
 import 'package:flutter_hbb/models/input_model.dart';
@@ -16,7 +17,6 @@ import 'package:flutter_hbb/desktop/widgets/material_mod_popup_menu.dart'
     as mod_menu;
 import 'package:flutter_hbb/desktop/widgets/popup_menu.dart';
 import 'package:flutter_hbb/utils/multi_window_manager.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 import 'package:bot_toast/bot_toast.dart';
 
@@ -143,7 +143,11 @@ class _ConnectionTabPageState extends State<ConnectionTabPage> {
             const AddButton(),
           ],
         ),
-        selectedBorderColor: MyTheme.accent,
+        selectedTabRadius: const BorderRadius.vertical(top: Radius.circular(8)),
+        selectedTabBackgroundColor:
+            Theme.of(context).brightness == Brightness.dark
+                ? const Color(0xFF30333A)
+                : Colors.white,
         pageViewBuilder: (pageView) => pageView,
         labelGetter: DesktopTab.tablabelGetter,
         tabBuilder: (key, icon, label, themeConf) => Obx(() {
@@ -176,23 +180,10 @@ class _ConnectionTabPageState extends State<ConnectionTabPage> {
               msgFingerprint += fingerprint;
             }
 
-            final tab = Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                icon,
-                Tooltip(
-                  message: '$msgConn\n$msgFingerprint',
-                  child: SvgPicture.asset(
-                    'assets/${connectionType.secure.value}${connectionType.direct.value}.svg',
-                    width: themeConf.iconSize,
-                    height: themeConf.iconSize,
-                  ).paddingOnly(right: 5),
-                ),
-                label,
-                unreadMessageCountBuilder(UnreadChatCountState.find(key))
-                    .marginOnly(left: 4),
-              ],
-            );
+            final tab = _sessionTab(context, key,
+                secure: secure,
+                direct: direct,
+                details: '$msgConn\n$msgFingerprint');
 
             return Listener(
               onPointerDown: (e) {
@@ -243,6 +234,71 @@ class _ConnectionTabPageState extends State<ConnectionTabPage> {
   }
 
   // Note: Some dup code to ../widgets/remote_toolbar
+  // A dot for the connection kind, the peer's alias or hostname, then its ID.
+  Widget _sessionTab(BuildContext context, String key,
+      {required bool secure, required bool direct, required String details}) {
+    final tabs = tabController.state.value.tabs;
+    final index = tabs.indexWhere((tab) => tab.key == key);
+    final isSelected = index == tabController.state.value.selected;
+    var hostname = '';
+    final page = index < 0 ? null : tabs[index].page;
+    if (page is RemotePage && page.ffi.ffiModel.pi.isSet.isTrue) {
+      hostname = page.ffi.ffiModel.pi.hostname;
+    }
+    final alias = bind.mainGetPeerOptionSync(id: key, key: 'alias');
+    final id = formatID(key);
+    final name = alias.isNotEmpty
+        ? alias
+        : hostname.isNotEmpty
+            ? hostname
+            : id;
+    final dotColor = !secure
+        ? const Color(0xFFE5484D)
+        : direct
+            ? const Color(0xFF22A55B)
+            : const Color(0xFF3B82F6);
+    final tabbarTheme = MyTheme.tabbar(context);
+    return Tooltip(
+      message: '$name  $id\n$details',
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 7),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 180),
+            child: Text(
+              name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: isSelected
+                    ? tabbarTheme.selectedTextColor
+                    : tabbarTheme.unSelectedTextColor,
+              ),
+            ),
+          ),
+          if (name != id) ...[
+            const SizedBox(width: 6),
+            Text(
+              id,
+              style: TextStyle(
+                  fontSize: 12, color: tabbarTheme.unSelectedTextColor),
+            ),
+          ],
+          unreadMessageCountBuilder(UnreadChatCountState.find(key))
+              .marginOnly(left: 4),
+        ],
+      ),
+    );
+  }
+
   Widget _tabMenuBuilder(String key, CancelFunc cancelFunc) {
     final List<MenuEntryBase<String>> menu = [];
     const EdgeInsets padding = EdgeInsets.only(left: 8.0, right: 5.0);
