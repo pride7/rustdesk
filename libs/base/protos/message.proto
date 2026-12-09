@@ -882,7 +882,9 @@ message Misc {
     // is rebuilt, and held again, the next time it is shown, before any connection names it
     // by id again, so the shape just selected is always there to give.
     uint64 request_cursor_data = 39;
-    DisplayScale change_display_scale = 40;
+    // Not in upstream RustDesk. A number far past upstream's, so that a field
+    // upstream adds later cannot reuse it with another meaning.
+    DisplayScale change_display_scale = 1001;
   }
 }
 
