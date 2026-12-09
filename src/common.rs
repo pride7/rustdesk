@@ -1182,10 +1182,19 @@ fn process_software_update_check_response(bytes: Bytes) -> ResultType<()> {
     Ok(())
 }
 
+// Not in upstream RustDesk. The update check only knows the official release,
+// so it would offer this fork's builds an official version, and an update
+// installs it over them. The startup check, manual checks and auto update on
+// every platform all come through here.
+const CHECK_OFFICIAL_UPDATES: bool = false;
+
 // No need to check `danger_accept_invalid_cert` for now.
 // Because the url is always `https://api.rustdesk.com/version/latest`.
 #[tokio::main(flavor = "current_thread")]
 pub async fn do_check_software_update() -> hbb_common::ResultType<()> {
+    if !CHECK_OFFICIAL_UPDATES {
+        return Ok(());
+    }
     let (request, url) =
         hbb_common::version_check_request(hbb_common::VER_TYPE_RUSTDESK_CLIENT.to_string());
     let proxy_conf = Config::get_socks();
