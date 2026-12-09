@@ -3429,6 +3429,7 @@ openMonitorInTheSameTab(int i, FFI ffi, PeerInfo pi,
     {bool updateCursorPos = true, bool recordSelection = true}) {
   if (recordSelection) {
     ffi.ffiModel.lastUserDisplay = i;
+    ffi.ffiModel.rememberLastDisplay(ffi.id, i);
     ffi.ffiModel.cancelPendingRestoreTimer();
     ffi.ffiModel.pendingMonitorRestore = null;
   }

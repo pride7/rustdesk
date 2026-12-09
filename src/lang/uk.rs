@@ -836,5 +836,8 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Remote terminal access requires an active desktop session", "Для віддаленого доступу до термінала потрібен активний сеанс стільниці"),
         ("Remote display scale", ""),
         ("Original scale", ""),
+        ("Open on connect", "Відкривати під час підключення"),
+        ("Primary display", "Основний дисплей"),
+        ("Last used display", "Останній використаний дисплей"),
     ].iter().cloned().collect();
 }
