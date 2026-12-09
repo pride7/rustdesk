@@ -1439,7 +1439,8 @@ class FfiModel with ChangeNotifier {
       // After reconnecting, restore the last selected monitor once the canvas is ready.
       // Switching earlier can offset the view if the monitor sizes differ.
       // New monitor windows keep their selection in currentDisplay.
-      final last = lastUserDisplay ?? _pi.currentDisplay;
+      final last =
+          lastUserDisplay ?? _displayOnConnect(peerId) ?? _pi.currentDisplay;
       pendingMonitorRestore = (!isCache &&
               last != currentDisplay &&
               bind.sessionGetUseAllMyDisplaysForTheRemoteSession(
@@ -1542,6 +1543,29 @@ class FfiModel with ChangeNotifier {
           break;
         }
       }
+    }
+  }
+
+  // A window opened for one display keeps it, so only the first session
+  // follows the peer's default display.
+  int? _displayOnConnect(String peerId) {
+    if (bind.peerGetSessionsCount(
+            id: peerId, connType: parent.target!.connType.index) >
+        1) {
+      return null;
+    }
+    final mode =
+        bind.mainGetPeerOptionSync(id: peerId, key: kOptionDefaultDisplay);
+    return int.tryParse(mode == 'last'
+        ? bind.mainGetPeerOptionSync(id: peerId, key: kOptionLastDisplay)
+        : mode);
+  }
+
+  void rememberLastDisplay(String peerId, int display) {
+    if (bind.mainGetPeerOptionSync(id: peerId, key: kOptionDefaultDisplay) ==
+        'last') {
+      bind.sessionPeerOption(
+          sessionId: sessionId, name: kOptionLastDisplay, value: '$display');
     }
   }
 

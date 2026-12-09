@@ -505,9 +505,10 @@ class _MonitorSegment extends StatelessWidget {
             onSelect: (i) => _select(i, fromMenu: true),
           ),
         ),
+        const SizedBox(height: 8),
+        const Divider(),
+        _openOnConnectMenu(),
         if (supportIndividualWindows) ...[
-          const SizedBox(height: 8),
-          const Divider(),
           CkbMenuButton(
             value: bind.sessionGetDisplaysAsIndividualWindows(
                     sessionId: ffi.sessionId) ==
@@ -522,7 +523,6 @@ class _MonitorSegment extends StatelessWidget {
           ),
         ],
         if (shortcut.isNotEmpty) ...[
-          if (!supportIndividualWindows) const SizedBox(height: 8),
           const Divider(),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
@@ -536,6 +536,43 @@ class _MonitorSegment extends StatelessWidget {
             ),
           ),
         ],
+      ],
+    );
+  }
+
+  Widget _openOnConnectMenu() {
+    final value =
+        bind.mainGetPeerOptionSync(id: ffi.id, key: kOptionDefaultDisplay);
+    void onChanged(String? v) {
+      if (v == null) return;
+      if (v == 'last') {
+        bind.sessionPeerOption(
+            sessionId: ffi.sessionId,
+            name: kOptionLastDisplay,
+            value: '${CurrentDisplayState.find(id).value}');
+      }
+      bind.sessionPeerOption(
+          sessionId: ffi.sessionId, name: kOptionDefaultDisplay, value: v);
+    }
+
+    Widget item(String v, String label) => RdoMenuButton<String>(
+        value: v,
+        groupValue: value,
+        onChanged: onChanged,
+        ffi: ffi,
+        child: Text(label));
+    final count = pi.displays.length;
+    return _SubmenuButton(
+      ffi: ffi,
+      child: Text(translate('Open on connect')),
+      menuChildren: [
+        item('', translate('Primary display')),
+        item('last', translate('Last used display')),
+        const Divider(),
+        for (var i = 0; i < count; i++)
+          item('$i', '${translate('Monitor')} ${i + 1}'),
+        if (supportIndividualWindows && count > 1)
+          item('$kAllDisplayValue', translate('All monitors')),
       ],
     );
   }
