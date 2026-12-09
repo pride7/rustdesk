@@ -70,6 +70,10 @@ pub struct Session<T: InvokeUiSession> {
     pub server_file_transfer_enabled: Arc<RwLock<bool>>,
     pub server_clipboard_enabled: Arc<RwLock<bool>>,
     pub last_change_display: Arc<Mutex<ChangeDisplayRecord>>,
+    // Display -> the Windows scale this session asked the peer for. Sent again
+    // after a reconnect, as the peer restores scales when its last controller
+    // disconnects.
+    pub display_scales: Arc<Mutex<HashMap<i32, i32>>>,
     pub connection_round_state: Arc<Mutex<ConnectionRoundState>>,
     pub printer_names: Arc<RwLock<HashMap<i32, String>>>,
     // Indicate whether the session is reconnected.
@@ -1614,6 +1618,40 @@ impl<T: InvokeUiSession> Session<T> {
         self.send(Data::Message(msg));
     }
 
+    /// Asks a Windows peer to change the scale of `display` to `percent`, or to
+    /// restore it with 0. See `DisplayScale` in message.proto.
+    pub fn change_display_scale(&self, display: i32, percent: i32) {
+        {
+            let mut scales = self.display_scales.lock().unwrap();
+            if percent > 0 {
+                scales.insert(display, percent);
+            } else {
+                scales.remove(&display);
+            }
+        }
+        self.send_display_scale(display, percent);
+    }
+
+    // After a reconnect, the peer has restored the scales this session changed.
+    fn try_reapply_display_scales(&self) {
+        let scales = self.display_scales.lock().unwrap().clone();
+        for (display, percent) in scales {
+            self.send_display_scale(display, percent);
+        }
+    }
+
+    fn send_display_scale(&self, display: i32, percent: i32) {
+        let mut misc = Misc::new();
+        misc.set_change_display_scale(DisplayScale {
+            display,
+            percent,
+            ..Default::default()
+        });
+        let mut msg = Message::new();
+        msg.set_misc(misc);
+        self.send(Data::Message(msg));
+    }
+
     #[inline]
     pub fn request_voice_call(&self) {
         #[cfg(target_os = "linux")]
@@ -1841,6 +1879,7 @@ impl<T: InvokeUiSession> Interface for Session<T> {
             }
             if !self.is_view_camera() {
                 self.try_change_init_resolution(pi.current_display);
+                self.try_reapply_display_scales();
                 let p = self.lc.read().unwrap().should_auto_login();
                 if !p.is_empty() {
                     crate::client::auto_login(p, &pi, self.clone());

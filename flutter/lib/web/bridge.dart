@@ -771,6 +771,14 @@ class RustdeskImpl {
         ]));
   }
 
+  Future<void> sessionChangeDisplayScale(
+      {required UuidValue sessionId,
+      required int display,
+      required int percent,
+      dynamic hint}) {
+    throw UnimplementedError("sessionChangeDisplayScale");
+  }
+
   Future<void> sessionSetSize(
       {required UuidValue sessionId,
       required int display,

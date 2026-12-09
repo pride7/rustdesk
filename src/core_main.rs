@@ -314,6 +314,23 @@ pub fn core_main() -> Option<CoreMainAction> {
                     .show()
                     .ok();
                 return None;
+            } else if args[0] == "--set-display-scale" {
+                // `--set-display-scale <display name> <percent>`, run by the server as the
+                // logged-in user: see `display_service::change_display_scale`. Exits with the
+                // scale the display had before, or 0 on failure.
+                let code = match (args.get(1), args.get(2).and_then(|p| p.parse::<u32>().ok())) {
+                    (Some(name), Some(percent)) => {
+                        match crate::platform::win_display_scale::set_display_scale(name, percent) {
+                            Ok(before) => before as i32,
+                            Err(e) => {
+                                log::error!("{}", e);
+                                0
+                            }
+                        }
+                    }
+                    _ => 0,
+                };
+                std::process::exit(code);
             } else if args[0] == "--uninstall-cert" {
                 #[cfg(windows)]
                 hbb_common::allow_err!(crate::platform::windows::uninstall_cert());

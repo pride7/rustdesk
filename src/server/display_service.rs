@@ -606,6 +606,81 @@ pub fn restore_resolutions() {
     CHANGED_RESOLUTIONS.write().unwrap().clear();
 }
 
+#[cfg(windows)]
+lazy_static::lazy_static! {
+    // Windows display scales changed by controllers: display name -> the scale
+    // it had before, restored when the last controller leaves.
+    static ref CHANGED_DISPLAY_SCALES: Mutex<HashMap<String, u32>> = Default::default();
+}
+
+/// Changes the Windows scale of the display named `display_name` to `percent`,
+/// or back to the scale it had before the first change when `percent` is 0.
+/// Runs in the background, because a process of the logged-in user changes it.
+#[cfg(windows)]
+pub fn change_display_scale(display_name: String, percent: u32) {
+    std::thread::spawn(move || {
+        // Held throughout, so that changes apply in order and the first one
+        // records the original scale.
+        let mut changed = CHANGED_DISPLAY_SCALES.lock().unwrap();
+        let target = match (percent, changed.get(&display_name)) {
+            (0, Some(&original)) => original,
+            (0, None) => return,
+            _ => percent,
+        };
+        log::info!(
+            "Change the scale of display '{}' to {}%",
+            display_name,
+            target
+        );
+        match set_display_scale_as_user(&display_name, target) {
+            Ok(before) => {
+                if percent == 0 {
+                    changed.remove(&display_name);
+                } else {
+                    changed.entry(display_name).or_insert(before);
+                }
+            }
+            Err(e) => log::error!(
+                "Failed to change the scale of display '{}': {}",
+                display_name,
+                e
+            ),
+        }
+    });
+}
+
+/// Restores the Windows display scales changed by controllers. Called when no
+/// controller is connected.
+#[cfg(windows)]
+pub fn restore_display_scales() {
+    std::thread::spawn(|| {
+        let mut changed = CHANGED_DISPLAY_SCALES.lock().unwrap();
+        for (name, original) in changed.drain() {
+            log::info!("Restore the scale of display '{}' to {}%", name, original);
+            if let Err(e) = set_display_scale_as_user(&name, original) {
+                log::error!("Failed to restore the scale of display '{}': {}", name, e);
+            }
+        }
+    });
+}
+
+// The scale is a per-user setting, so when the server runs as SYSTEM, a
+// process of the logged-in user changes it. Returns the scale before.
+#[cfg(windows)]
+fn set_display_scale_as_user(display_name: &str, percent: u32) -> hbb_common::ResultType<u32> {
+    if !crate::platform::is_root() {
+        return crate::platform::win_display_scale::set_display_scale(display_name, percent);
+    }
+    let percent = percent.to_string();
+    match crate::platform::windows::run_as_user_and_wait(
+        vec!["--set-display-scale", display_name, percent.as_str()],
+        10_000,
+    )? {
+        0 => hbb_common::bail!("the helper process failed, see its log"),
+        before => Ok(before),
+    }
+}
+
 #[inline]
 fn is_capturer_mag_supported() -> bool {
     #[cfg(windows)]
