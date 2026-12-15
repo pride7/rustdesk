@@ -193,7 +193,8 @@ jobs:
         shell: bash
         run: |
           pushd flutter
-          flutter build ios --simulator --debug
+          # The lib is arm64 only; Xcode would also build the x86_64 simulator slice.
+          FLUTTER_XCODE_ARCHS=arm64 flutter build ios --simulator --debug
           popd
           (cd flutter/build/ios/iphonesimulator && zip -qry ../../../../rustdesk-pride7-${{ env.VERSION }}-ios-simulator.zip Runner.app)
 
