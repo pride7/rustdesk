@@ -285,10 +285,13 @@ const String kKeyShowDisplaysAsIndividualWindows =
 const String kKeyUseAllMyDisplaysForTheRemoteSession =
     'use_all_my_displays_for_the_remote_session';
 const String kKeyShowMonitorsToolbar = 'show_monitors_toolbar';
-// Peer options: '' opens the peer's primary display, 'last' the display used
-// last time, otherwise a display index.
+// Peer options: '' (or the older 'last') opens the display used last time,
+// 'primary' the peer's primary display, otherwise a display index.
 const String kOptionDefaultDisplay = 'default-display';
 const String kOptionLastDisplay = 'last-display';
+// Peer option: the Windows display scales chosen last time, as JSON
+// {"<display index>": <percent>}, applied again on the next connection.
+const String kOptionDisplayScales = 'display-scales';
 const String kKeyReverseMouseWheel = "reverse_mouse_wheel";
 
 const String kMsgboxTextWaitingForImage = 'Connected, waiting for image...';
