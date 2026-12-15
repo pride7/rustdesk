@@ -157,6 +157,8 @@ class _PeerTabPageState extends State<PeerTabPage>
               border: Border(
             bottom: BorderSide(width: 2, color: color!),
           ));
+          // On desktop the selected tab is a pill, drawn by its child.
+          final selectedDeco = isDesktop ? null : decoBorder;
           counter += 1;
           return ReorderableDragStartListener(
               key: ValueKey(t),
@@ -168,10 +170,13 @@ class _PeerTabPageState extends State<PeerTabPage>
                     child: InkWell(
                       child: Container(
                         decoration: (hover.value
-                            ? (selected ? decoBorder : deco)
-                            : (selected ? decoBorder : null)),
-                        child: Icon(model.tabIcon(t), color: color)
-                            .paddingSymmetric(horizontal: 4),
+                            ? (selected ? selectedDeco : deco)
+                            : (selected ? selectedDeco : null)),
+                        child: isDesktop && selected
+                            ? _selectedTabPill(model, t)
+                            : Icon(model.tabIcon(t),
+                                    color: color, size: isDesktop ? 20 : null)
+                                .paddingSymmetric(horizontal: 4),
                       ).paddingSymmetric(horizontal: 4),
                       onTap: isOptionFixed(kOptionPeerTabIndex)
                           ? null
@@ -184,6 +189,33 @@ class _PeerTabPageState extends State<PeerTabPage>
                     ),
                   )));
         }).toList());
+  }
+
+  Widget _selectedTabPill(PeerTabModel model, int tab) {
+    return Center(
+      child: Container(
+        height: 28,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        decoration: BoxDecoration(
+          color: MyTheme.accent.withOpacity(0.12),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(model.tabIcon(tab), size: 18, color: MyTheme.accent),
+            const SizedBox(width: 6),
+            Text(
+              model.tabTooltip(tab),
+              style: const TextStyle(
+                  fontSize: 13,
+                  color: MyTheme.accent,
+                  fontWeight: FontWeight.w500),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _createPeersView() {
