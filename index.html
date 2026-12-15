@@ -1,0 +1,760 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="RustDesk pride7 版：基于开源远程桌面 RustDesk 修改的非官方版本，重新设计了会话工具栏、标签页与主页，并改进了多显示器与 Windows 系统缩放的使用体验。">
+  <meta name="theme-color" content="#0c1524">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="RustDesk · pride7 版 —— 更顺手的远程桌面">
+  <meta property="og:description" content="基于开源远程桌面 RustDesk 修改的非官方版本：新的会话工具栏与标签页、多显示器改进、远程系统缩放，可与官方 RustDesk 互相连接。">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:url" content="https://pride7.github.io/rustdesk/">
+  <meta property="og:image" content="https://pride7.github.io/rustdesk/icon.png">
+  <meta property="og:image:width" content="512">
+  <meta property="og:image:height" content="512">
+  <meta property="og:image:alt" content="RustDesk 应用图标">
+  <meta name="twitter:card" content="summary">
+  <link rel="canonical" href="https://pride7.github.io/rustdesk/">
+  <link rel="icon" type="image/png" sizes="64x64" href="icon-64.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+  <title>RustDesk · pride7 版 —— 更顺手的远程桌面</title>
+  <style>
+    :root {
+      --ink: #121a28;
+      --ink-soft: #364257;
+      --paper: #f5f7fa;
+      --paper-deep: #e9edf3;
+      --surface: #ffffff;
+      --line: #d9dfe7;
+      --muted: #687385;
+      --blue: #1d6ae5;
+      --blue-bright: #6aa8ff;
+      --blue-wash: #e6eefc;
+      --coral: #ff6b6b;
+      --sun: #f5b942;
+      --good: #2fbf71;
+      --night: #0c1524;
+      --bar: #181b21;
+      --bar-line: rgba(255, 255, 255, .14);
+      --bar-text: #e6e8eb;
+      --bar-muted: #9ba2ad;
+      --menu: #23272e;
+      --sans: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      --mono: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+      --r-xl: 28px;
+      --r-lg: 18px;
+      --r-md: 12px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; color: var(--ink); background: var(--paper); font: 16px/1.65 var(--sans); -webkit-font-smoothing: antialiased; }
+    body::selection { color: white; background: var(--blue); }
+    a { color: inherit; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    :focus-visible { outline: 3px solid var(--sun); outline-offset: 4px; }
+    code { padding: 1px 5px; border-radius: 5px; background: var(--blue-wash); color: #1a4fae; font: .88em var(--mono); }
+
+    .wrap { width: min(1180px, calc(100% - 40px)); margin: 0 auto; }
+    .eyebrow { display: flex; align-items: center; gap: 9px; margin: 0 0 14px; color: var(--blue); font: 700 11px/1 var(--mono); letter-spacing: .13em; text-transform: uppercase; }
+    .eyebrow::before { content: ""; width: 22px; height: 1px; background: currentColor; }
+    h1, h2, h3, p { margin-top: 0; }
+    h2 { margin-bottom: 16px; font: 700 clamp(27px, 3.1vw, 40px)/1.22 var(--sans); letter-spacing: -.035em; }
+    h3 { margin-bottom: 8px; font-size: 18px; line-height: 1.35; }
+    .lede { max-width: 37em; color: var(--ink-soft); font-size: 18px; line-height: 1.75; }
+
+    /* Header */
+    .topbar { position: sticky; top: 0; z-index: 20; border-bottom: 1px solid color-mix(in srgb, var(--line) 78%, transparent); background: color-mix(in srgb, var(--paper) 88%, transparent); backdrop-filter: blur(18px); }
+    .nav { display: flex; align-items: center; justify-content: space-between; min-height: 68px; gap: 24px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font: 700 21px/1 var(--sans); letter-spacing: -.03em; }
+    .brand-mark { display: block; width: 30px; height: 30px; border-radius: 8px; }
+    .brand small { margin-left: 2px; padding: 4px 7px; border-radius: 999px; background: var(--blue-wash); color: var(--blue); font: 700 11px/1 var(--mono); letter-spacing: .04em; }
+    .nav-links { display: flex; align-items: center; gap: 24px; }
+    .nav-links a { color: var(--ink-soft); text-decoration: none; font-size: 14px; font-weight: 600; }
+    .nav-links a:hover, .nav-links a.is-active { color: var(--blue); }
+    .nav-download { padding: 9px 14px; border: 1px solid var(--blue); border-radius: 999px; color: var(--blue) !important; }
+    .nav-download:hover { color: white !important; background: var(--blue); }
+
+    /* Hero */
+    .hero { overflow: hidden; color: #f3f6fb; background: radial-gradient(circle at 78% 22%, rgba(60, 130, 255, .36), transparent 27rem), radial-gradient(circle at 8% 112%, rgba(245, 185, 66, .16), transparent 27rem), var(--night); }
+    .hero-grid { display: grid; grid-template-columns: minmax(0, .9fr) minmax(480px, 1.1fr); align-items: center; gap: clamp(38px, 5.5vw, 80px); min-height: min(760px, calc(100vh - 68px)); padding: 76px 0; }
+    .hero .eyebrow { color: var(--blue-bright); }
+    .hero-title { max-width: 9.5em; margin-bottom: 24px; font: 800 clamp(40px, 5.1vw, 62px)/1.1 var(--sans); letter-spacing: -.045em; }
+    .hero-copy > p { max-width: 33em; margin-bottom: 30px; color: rgba(243, 246, 251, .74); font-size: 18px; line-height: 1.75; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+    .button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 19px; border: 1px solid transparent; border-radius: 999px; font-size: 15px; font-weight: 700; text-decoration: none; transition: transform .18s ease, background .18s ease, border-color .18s ease; }
+    .button:hover { transform: translateY(-2px); }
+    .button-primary { color: var(--ink); background: var(--sun); }
+    .button-primary:hover { background: #f8ca68; }
+    .button-ghost { border-color: rgba(255, 255, 255, .25); color: #f3f6fb; }
+    .button-ghost:hover { border-color: rgba(255, 255, 255, .55); background: rgba(255, 255, 255, .08); }
+    .hero-note { display: flex; align-items: center; gap: 10px; margin-top: 34px; color: rgba(243, 246, 251, .6); font-size: 13px; }
+    .hero-note span { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--blue-bright); box-shadow: 0 0 0 5px rgba(106, 168, 255, .14); }
+    .proof { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; margin-top: 30px; border-top: 1px solid rgba(255, 255, 255, .16); }
+    .proof div { padding: 20px 8px 0 0; }
+    .proof strong { display: block; margin-bottom: 5px; color: #f3f6fb; font-size: 16px; line-height: 1.2; white-space: nowrap; }
+    .proof span { color: rgba(243, 246, 251, .56); font-size: 12px; }
+
+    /* Shared pieces of the app mock-ups */
+    .ico { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+    .bar { display: inline-flex; align-items: center; gap: 2px; padding: 5px; border: 1px solid var(--bar-line); border-radius: 12px; background: rgba(24, 27, 33, .95); color: var(--bar-text); box-shadow: 0 14px 34px rgba(0, 0, 0, .35); white-space: nowrap; }
+    .bar-btn { display: grid; justify-items: center; gap: 3px; min-width: 46px; padding: 6px 7px 5px; border-radius: 8px; font-size: 10px; line-height: 1; }
+    .bar-btn.on { background: rgba(255, 255, 255, .1); }
+    .bar-btn.danger { color: var(--coral); }
+    .bar-sep { width: 1px; height: 28px; margin: 0 4px; background: rgba(255, 255, 255, .14); }
+    .bar-chip { display: grid; gap: 4px; padding: 5px 9px; font: 10px/1 var(--mono); color: var(--bar-text); }
+    .bar-chip b { display: flex; align-items: center; gap: 5px; font-weight: 600; }
+    .bar-chip b::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--good); }
+    .bar-chip small { color: var(--bar-muted); font-size: 9px; }
+    .bar-seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 8px; background: rgba(255, 255, 255, .07); }
+    .bar-seg i { display: grid; place-items: center; width: 24px; height: 30px; border-radius: 6px; color: var(--bar-muted); font: 600 11px/1 var(--mono); font-style: normal; }
+    .bar-seg i.on { background: var(--blue); color: white; }
+    .bar.compact .bar-btn { min-width: 34px; padding: 8px 7px; }
+    .bar.compact .bar-btn span { display: none; }
+
+    .menu { width: 248px; padding: 6px; border: 1px solid rgba(255, 255, 255, .12); border-radius: 10px; background: var(--menu); color: var(--bar-text); box-shadow: 0 18px 40px rgba(0, 0, 0, .35); font-size: 12.5px; }
+    .menu-title { padding: 7px 10px 6px; color: var(--bar-muted); font-size: 11px; }
+    .menu-item { display: flex; align-items: center; gap: 9px; min-height: 31px; padding: 0 10px; border-radius: 6px; }
+    .menu-item.hover { background: rgba(255, 255, 255, .08); }
+    .menu-item .radio { flex: none; width: 13px; height: 13px; border: 1.5px solid var(--bar-muted); border-radius: 50%; }
+    .menu-item .radio.on { border-color: var(--blue-bright); background: radial-gradient(circle, var(--blue-bright) 0 3px, transparent 3.5px); }
+    .menu-item .chev { margin-left: auto; color: var(--bar-muted); }
+    .menu-div { height: 1px; margin: 5px 4px; background: rgba(255, 255, 255, .09); }
+
+    /* Hero application window */
+    .app-window { position: relative; min-width: 0; overflow: hidden; border: 1px solid rgba(255, 255, 255, .2); border-radius: 16px; background: #e8ecf1; box-shadow: 0 35px 90px rgba(0, 8, 20, .5); transform: rotate(1.2deg); }
+    .tabs { display: flex; align-items: flex-end; gap: 0; height: 40px; padding: 0 10px; background: #e3e8ee; color: #4d5868; font-size: 11.5px; }
+    .traffic { display: flex; gap: 6px; align-self: center; margin-right: 12px; }
+    .traffic i { width: 10px; height: 10px; border-radius: 50%; background: #c9d0d9; }
+    .traffic i:nth-child(1) { background: #ff5f57; } .traffic i:nth-child(2) { background: #febc2e; } .traffic i:nth-child(3) { background: #28c840; }
+    .tab { display: flex; align-items: center; gap: 7px; height: 32px; padding: 0 14px 0 11px; white-space: nowrap; }
+    .tab + .tab:not(.on) { border-left: 1px solid #c8d0da; }
+    .tab.on { border-radius: 9px 9px 0 0; background: #f8fafc; color: var(--ink); font-weight: 600; }
+    .tab.on + .tab { border-left: 0; }
+    .tab .os { width: 14px; height: 14px; color: var(--blue); }
+    .tab .x { margin-left: 6px; color: #8b95a3; font-size: 13px; }
+    .remote { position: relative; height: 410px; overflow: hidden; background: radial-gradient(circle at 70% 30%, #3f7fe0 0, transparent 55%), radial-gradient(circle at 18% 80%, #7a4fd0 0, transparent 50%), linear-gradient(140deg, #1c3f8a, #26206a); }
+    .remote .bar { position: absolute; top: 10px; left: 50%; transform: translateX(-50%) scale(.92); transform-origin: top center; }
+    .rwin { position: absolute; overflow: hidden; border-radius: 8px; background: #f7f8fa; box-shadow: 0 18px 40px rgba(0, 0, 30, .35); }
+    .rwin-top { display: flex; align-items: center; justify-content: space-between; height: 24px; padding: 0 10px; background: #eef1f5; color: #6c7686; font-size: 9px; }
+    .rwin-top i { display: inline-block; width: 18px; font-style: normal; text-align: center; }
+    .rwin-body { padding: 13px 14px; }
+    .line { height: 7px; margin-bottom: 8px; border-radius: 4px; background: #dfe4ec; }
+    .rwin-a { left: 7%; top: 92px; width: 56%; height: 230px; }
+    .rwin-b { right: 6%; top: 150px; width: 38%; height: 170px; }
+    .chart { display: flex; align-items: flex-end; gap: 6px; height: 74px; margin-top: 14px; }
+    .chart i { flex: 1; border-radius: 3px 3px 0 0; background: #a9c5f5; }
+    .chart i:nth-child(3n) { background: #3f7fe0; }
+    .taskbar { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 7px; height: 34px; padding-top: 7px; background: rgba(230, 236, 245, .72); backdrop-filter: blur(10px); }
+    .taskbar i { width: 20px; height: 20px; border-radius: 5px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+    .taskbar i:first-child { background: linear-gradient(135deg, #3f7fe0 50%, #6aa8ff 50%); }
+
+    /* Feature overview */
+    .intro { padding: 96px 0 64px; }
+    .intro-head { display: flex; align-items: end; justify-content: space-between; gap: 32px; margin-bottom: 39px; }
+    .intro-head .lede { margin-bottom: 3px; max-width: 31em; font-size: 16px; }
+    .feature-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    .feature { position: relative; min-height: 226px; padding: 26px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
+    .feature:hover { border-color: color-mix(in srgb, var(--blue) 40%, var(--line)); box-shadow: 0 16px 34px rgba(18, 26, 40, .08); transform: translateY(-4px); }
+    .feature-num { display: flex; align-items: center; justify-content: space-between; margin-bottom: 30px; color: var(--muted); font: 11px var(--mono); }
+    .feature-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--blue-wash); color: var(--blue); }
+    .feature p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.65; }
+    .feature a { display: inline-block; margin-top: 16px; color: var(--blue); font-size: 13px; font-weight: 700; text-decoration: none; }
+    .feature a::after { content: " ↓"; }
+    .feature a::before { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+
+    /* Stories */
+    .story { padding: 88px 0; border-top: 1px solid var(--line); }
+    .story-grid { display: grid; grid-template-columns: minmax(0, .84fr) minmax(440px, 1.16fr); align-items: center; gap: clamp(48px, 8vw, 120px); }
+    .story-grid.reverse { grid-template-columns: minmax(440px, 1.16fr) minmax(0, .84fr); }
+    .story-copy { max-width: 34em; }
+    .story-copy p:not(.eyebrow) { color: var(--ink-soft); }
+    .story-points { display: grid; gap: 13px; margin: 27px 0 0; padding: 0; list-style: none; }
+    .story-points li { position: relative; padding-left: 22px; color: var(--ink-soft); font-size: 14px; }
+    .story-points li::before { content: "✓"; position: absolute; left: 0; top: 0; color: var(--blue); font-weight: 800; }
+    .story-points li.limit::before { content: "!"; color: #b7791f; }
+    .showcase { padding: 18px; border: 1px solid var(--line); border-radius: var(--r-xl); background: var(--paper-deep); box-shadow: 0 20px 48px rgba(18, 26, 40, .07); }
+    .stage { position: relative; display: grid; place-items: center; gap: 18px; min-height: 340px; padding: 28px 18px; overflow: hidden; border-radius: 16px; background: radial-gradient(circle at 75% 25%, #3f7fe0 0, transparent 55%), linear-gradient(140deg, #1c3f8a, #26206a); }
+    .stage-label { color: rgba(255, 255, 255, .62); font-size: 11px; }
+    .stage-row { display: flex; align-items: flex-start; gap: 14px; }
+
+    /* Display map */
+    .map { position: relative; height: 128px; margin: 4px 6px 8px; }
+    .mon { position: absolute; display: grid; place-items: center; border: 1.5px solid rgba(255, 255, 255, .28); border-radius: 5px; background: rgba(255, 255, 255, .05); color: var(--bar-muted); font: 600 12px/1 var(--mono); }
+    .mon.on { border-color: var(--blue-bright); background: rgba(29, 106, 229, .3); color: white; }
+    .mon small { display: block; margin-top: 4px; font: 9px var(--sans); color: inherit; opacity: .75; }
+    .menu.wide { width: 270px; }
+    .menu.sub-open { width: 200px; margin-top: 150px; }
+
+    /* Home page mock */
+    .home-ui { display: grid; grid-template-columns: 190px 1fr; overflow: hidden; border: 1px solid #d7dde6; border-radius: 16px; background: #fbfcfd; min-height: 330px; font-size: 12px; }
+    .home-side { display: flex; flex-direction: column; gap: 12px; padding: 14px; border-right: 1px solid #e2e7ee; background: #f1f4f8; }
+    .desk-card { padding: 13px; border: 1px solid #dde3eb; border-radius: 12px; background: white; }
+    .desk-card h4 { margin: 0 0 10px; font-size: 13px; }
+    .desk-card label { display: block; color: #7a8495; font-size: 10px; }
+    .desk-card .id { margin: 2px 0 9px; font: 700 17px/1.2 var(--mono); letter-spacing: .02em; }
+    .desk-card .pw { display: flex; align-items: baseline; justify-content: space-between; margin-top: 2px; font: 600 13px var(--mono); }
+    .desk-card .pw span { color: var(--blue); }
+    .desk-card .pw.id { margin: 2px 0 9px; font-size: 17px; font-weight: 700; }
+    .desk-status { display: flex; align-items: center; gap: 6px; margin-top: 11px; padding-top: 10px; border-top: 1px solid #edf0f4; color: #3b6b4f; font-size: 11px; }
+    .desk-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--good); }
+    .home-settings { display: flex; align-items: center; gap: 7px; margin-top: auto; padding: 9px 10px; border-radius: 9px; color: var(--ink-soft); font-weight: 600; }
+    .home-settings:hover, .home-settings.hl { background: #e2e8f0; }
+    .home-main { padding: 18px; }
+    .home-main h4 { margin: 0 0 10px; font-size: 13px; }
+    .connect { display: flex; gap: 8px; margin-bottom: 18px; }
+    .connect span { flex: 1; padding: 9px 11px; border: 1px solid #d9dfe7; border-radius: 9px; color: #9aa3b1; background: white; }
+    .connect b { padding: 9px 15px; border-radius: 9px; background: var(--blue); color: white; }
+    .peers { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; }
+    .peer { overflow: hidden; border: 1px solid #dfe4eb; border-radius: 10px; background: white; }
+    .peer-shot { height: 54px; background: linear-gradient(140deg, #1c3f8a, #3f7fe0); }
+    .peer:nth-child(2) .peer-shot { background: linear-gradient(140deg, #6b3fb0, #c06bd6); }
+    .peer:nth-child(3) .peer-shot { background: linear-gradient(140deg, #1d6b5a, #43b39a); }
+    .peer:nth-child(4) .peer-shot { background: linear-gradient(140deg, #8a5a1c, #e0a03f); }
+    .peer p { margin: 0; padding: 7px 9px; font-size: 11px; font-weight: 600; }
+    .peer p small { display: block; color: #8a93a2; font-weight: 400; }
+
+    /* Settings mock */
+    .settings-ui { overflow: hidden; border: 1px solid #d7dde6; border-radius: 16px; background: #fbfcfd; font-size: 12px; }
+    .settings-head { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid #e3e8ee; }
+    .settings-head .back { color: var(--blue); font-weight: 600; }
+    .settings-head b { font-size: 14px; }
+    .settings-body { display: grid; grid-template-columns: 128px 1fr; min-height: 290px; }
+    .settings-nav { display: grid; align-content: start; gap: 2px; padding: 10px; border-right: 1px solid #e3e8ee; background: #f3f5f8; }
+    .settings-nav span { padding: 7px 11px; border-radius: 999px; color: var(--ink-soft); }
+    .settings-nav span.on { background: var(--blue); color: white; font-weight: 600; }
+    .settings-main { padding: 14px 16px; }
+    .group-label { margin: 0 0 6px 4px; color: #8a93a2; font-size: 10.5px; }
+    .group { margin-bottom: 14px; overflow: hidden; border: 1px solid #e1e6ed; border-radius: 11px; background: white; }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; }
+    .row + .row { border-top: 1px solid #eef1f5; }
+    .row small { color: #7a8495; }
+    .switch { flex: none; width: 30px; height: 18px; padding: 2px; border-radius: 999px; background: #cfd6df; }
+    .switch::after { content: ""; display: block; width: 14px; height: 14px; border-radius: 50%; background: white; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+    .switch.on { background: var(--good); }
+    .switch.on::after { margin-left: 12px; }
+    .select { padding: 3px 8px; border: 1px solid #dde3ea; border-radius: 6px; color: var(--ink-soft); }
+
+    /* Notes */
+    .more { padding: 88px 0; border-top: 1px solid var(--line); }
+    .more-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    .more-item { padding: 22px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); }
+    .more-item .feature-icon { margin-bottom: 18px; }
+    .more-item h3 { font-size: 16px; }
+    .more-item p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.7; }
+
+    /* Download */
+    .download { padding: 88px 0 96px; border-top: 1px solid var(--line); }
+    .download-card { position: relative; overflow: hidden; padding: clamp(31px, 5vw, 58px); border-radius: var(--r-xl); color: #f3f6fb; background: linear-gradient(130deg, #1a4fae, #0c1524 58%, #1d3f80); }
+    .download-card::after { content: ""; position: absolute; right: -80px; top: -90px; width: 370px; height: 370px; border: 1px solid rgba(255,255,255,.14); border-radius: 50%; box-shadow: 0 0 0 48px rgba(255,255,255,.035), 0 0 0 96px rgba(255,255,255,.025); }
+    .download-card > * { position: relative; z-index: 1; }
+    .download-card .eyebrow { color: var(--blue-bright); }
+    .download-card h2 { max-width: 12em; }
+    .download-card p { max-width: 40em; color: rgba(243, 246, 251, .72); }
+    .platforms { display: flex; flex-wrap: wrap; gap: 8px; margin: 27px 0; }
+    .platforms span { padding: 5px 10px; border: 1px solid rgba(255,255,255,.2); border-radius: 999px; color: rgba(243,246,251,.84); font: 11px var(--mono); }
+    .platforms span.is-current { border-color: var(--sun); color: var(--ink); background: var(--sun); }
+    .download-note { margin-top: 22px; color: rgba(243,246,251,.6) !important; font-size: 12.5px; line-height: 1.8; }
+
+    footer { padding: 0 0 48px; color: var(--muted); font-size: 13px; }
+    .footer-inner { display: flex; align-items: flex-end; justify-content: space-between; gap: 30px; padding-top: 28px; border-top: 1px solid var(--line); }
+    .footer-brand { color: var(--ink); font: 700 20px/1 var(--sans); letter-spacing: -.02em; }
+    .footer-brand small { margin-left: 4px; color: var(--muted); font: 500 12px var(--sans); }
+    .footer-inner p { margin: 10px 0 0; }
+    .footer-links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px 20px; }
+    .footer-links a { color: var(--muted); text-decoration: none; }
+    .footer-links a:hover { color: var(--blue); }
+
+    @media (max-width: 1100px) {
+      .feature-grid { grid-template-columns: repeat(2, 1fr); }
+      .more-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 900px) {
+      .hero-grid, .story-grid, .story-grid.reverse { grid-template-columns: 1fr; }
+      .hero-grid { gap: 52px; min-height: 0; padding: 72px 0 62px; }
+      .hero-copy { max-width: 660px; }
+      .app-window { max-width: 680px; width: calc(100% - 8px); margin: 0 auto; transform: rotate(.5deg); }
+      .story-grid.reverse .story-copy { order: -1; }
+      .story, .more { padding: 80px 0; }
+    }
+    @media (max-width: 640px) {
+      .wrap { width: min(100% - 32px, 1180px); }
+      .nav { min-height: 60px; }
+      .nav-links a:not(.nav-download) { display: none; }
+      .hero-title { font-size: clamp(36px, 11vw, 50px); }
+      .hero-copy > p { font-size: 16px; }
+      .proof { grid-template-columns: repeat(2, 1fr); gap: 14px; border: 0; }
+      .proof div { padding: 0; }
+      .remote { height: 300px; }
+      .remote .bar { transform: translateX(-50%) scale(.62); }
+      .rwin-a { width: 70%; height: 170px; top: 70px; }
+      .rwin-b { display: none; }
+      .tab:nth-child(n+4) { display: none; }
+      .intro { padding: 64px 0 40px; }
+      .intro-head { display: block; }
+      .intro-head .lede { margin-top: 16px; }
+      .feature-grid, .more-grid { grid-template-columns: 1fr; }
+      .feature { min-height: 0; }
+      .feature-num { margin-bottom: 16px; }
+      .story { padding: 60px 0; }
+      .showcase { padding: 10px; }
+      .stage { min-height: 0; padding: 20px 8px; }
+      .stage .bar { transform: scale(.66); transform-origin: center; margin: -18px -80px; }
+      .stage-row { flex-direction: column; align-items: center; }
+      .menu, .menu.wide, .menu.sub-open { width: 100%; max-width: 300px; margin-top: 0; }
+      .mon small { display: none; }
+      .home-ui { grid-template-columns: 1fr; }
+      .home-side { border-right: 0; border-bottom: 1px solid #e2e7ee; }
+      .home-settings { margin-top: 0; }
+      .settings-body { grid-template-columns: 1fr; }
+      .settings-nav { display: flex; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid #e3e8ee; }
+      .download { padding: 70px 0; }
+      .footer-inner { display: block; }
+      .footer-links { justify-content: flex-start; margin-top: 20px; }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .reveal-ready .showcase { transition: opacity .7s ease, transform .7s ease; }
+      .reveal-ready .showcase:not(.is-in) { opacity: 0; transform: translateY(18px); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-control" viewBox="0 0 20 20"><path d="M4 6h12M4 14h12"/><circle cx="8" cy="6" r="2" fill="#181b21"/><circle cx="12" cy="14" r="2" fill="#181b21"/></symbol>
+    <symbol id="i-display" viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="9.5" rx="1.5"/><path d="M7.5 16.5h5M10 13.5v3"/></symbol>
+    <symbol id="i-quality" viewBox="0 0 20 20"><path d="M4 14a6 6 0 0 1 12 0"/><path d="M10 14l3-3.5"/></symbol>
+    <symbol id="i-keyboard" viewBox="0 0 20 20"><rect x="2.5" y="5" width="15" height="10" rx="2"/><path d="M5.5 8.5h.5M8.5 8.5h.5M11.5 8.5h.5M14 8.5h.5M7 11.8h6"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 20 20"><path d="M4 4.5h12v8.5H9.5L6 15.8V13H4z"/></symbol>
+    <symbol id="i-record" viewBox="0 0 20 20"><circle cx="10" cy="10" r="6"/><circle cx="10" cy="10" r="2.4" fill="currentColor"/></symbol>
+    <symbol id="i-close" viewBox="0 0 20 20"><path d="M6 6l8 8M14 6l-8 8"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 20 20"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.8v2M10 15.2v2M2.8 10h2M15.2 10h2M4.9 4.9l1.4 1.4M13.7 13.7l1.4 1.4M4.9 15.1l1.4-1.4M13.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-windows" viewBox="0 0 20 20"><path d="M3 4.5l6-.9v5.9H3zM10.5 3.4L17 2.5v7h-6.5zM3 10.5h6v5.9l-6-.9zM10.5 10.5H17v7l-6.5-.9z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-apple" viewBox="0 0 20 20"><path d="M13.6 10.6c0-1.9 1.6-2.8 1.6-2.9-.9-1.3-2.2-1.4-2.7-1.4-1.1-.1-2.2.7-2.8.7-.6 0-1.5-.7-2.4-.6-1.2 0-2.4.7-3 1.8-1.3 2.3-.3 5.6.9 7.4.6.9 1.3 1.9 2.3 1.8.9 0 1.3-.6 2.4-.6s1.4.6 2.4.6 1.6-.9 2.2-1.8c.7-1 1-2 1-2.1 0 0-1.9-.7-1.9-2.9zM11.9 5c.5-.6.8-1.4.7-2.2-.7 0-1.6.5-2.1 1.1-.5.5-.9 1.4-.8 2.1.8.1 1.6-.4 2.2-1z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-link" viewBox="0 0 20 20"><path d="M8.5 11.5l3-3M7 9l-1.8 1.8a2.8 2.8 0 0 0 4 4L11 13M13 11l1.8-1.8a2.8 2.8 0 0 0-4-4L9 7"/></symbol>
+    <symbol id="i-server" viewBox="0 0 20 20"><rect x="3.5" y="3.5" width="13" height="5" rx="1.3"/><rect x="3.5" y="11.5" width="13" height="5" rx="1.3"/><path d="M6.5 6h.5M6.5 14h.5"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 20 20"><path d="M10 2.8l5.8 2.2v4.6c0 3.6-2.5 6.3-5.8 7.6-3.3-1.3-5.8-4-5.8-7.6V5z"/><path d="M7.5 10l1.8 1.8 3.4-3.6"/></symbol>
+    <symbol id="i-code" viewBox="0 0 20 20"><path d="M7.5 6L3.5 10l4 4M12.5 6l4 4-4 4"/></symbol>
+    <symbol id="i-tabs" viewBox="0 0 20 20"><path d="M2.5 15.5V7.5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v1h5a2 2 0 0 1 2 2v5"/><path d="M2.5 15.5h15"/></symbol>
+    <symbol id="i-map" viewBox="0 0 20 20"><rect x="2.5" y="6" width="6" height="5" rx="1"/><rect x="9.5" y="4" width="8" height="6" rx="1"/><rect x="9.5" y="11.5" width="4" height="5" rx="1"/></symbol>
+    <symbol id="i-open" viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="10" rx="1.5"/><path d="M10 6.8v4.4M7.8 9l2.2 2.2L12.2 9"/></symbol>
+    <symbol id="i-scale" viewBox="0 0 20 20"><path d="M4 16V4h12"/><path d="M8 12h3M8 12V9M16 16l-5-5"/><path d="M12.5 16H16v-3.5"/></symbol>
+    <symbol id="i-memory" viewBox="0 0 20 20"><path d="M10 4.5a5.5 5.5 0 1 1-5.2 3.7"/><path d="M3.8 4.2l1 4 4-1"/><path d="M10 7.5V10l2 1.5"/></symbol>
+    <symbol id="i-home" viewBox="0 0 20 20"><path d="M3.5 9.2L10 3.8l6.5 5.4V16a1 1 0 0 1-1 1h-3.3v-4.3H7.8V17H4.5a1 1 0 0 1-1-1z"/></symbol>
+  </svg>
+
+  <header class="topbar">
+    <nav class="nav wrap" aria-label="主导航">
+      <a class="brand" href="#" aria-label="RustDesk pride7 版首页"><img class="brand-mark" src="icon-64.png" width="30" height="30" alt="">RustDesk <small>pride7</small></a>
+      <div class="nav-links">
+        <a href="#features">功能</a>
+        <a href="#toolbar">工具栏</a>
+        <a href="#displays">多显示器</a>
+        <a href="#scale">系统缩放</a>
+        <a href="#home">主页</a>
+        <a href="#notes">须知</a>
+        <a class="nav-download" href="#download">下载</a>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">RustDesk · pride7 edition</p>
+          <h1 class="hero-title">让 RustDesk<br>用起来更顺手</h1>
+          <p>基于开源远程桌面 RustDesk 修改的个人版本：重新设计了会话工具栏、标签页和主页，补上了多显示器与 Windows 高分屏缩放的几处细节。和官方 RustDesk 互相连接，不用更换服务器。</p>
+          <div class="actions">
+            <a class="button button-primary" href="#download">下载 pride7 版 <span aria-hidden="true">↓</span></a>
+            <a class="button button-ghost" href="#features">看看改了什么 <span aria-hidden="true">↓</span></a>
+          </div>
+          <p class="hero-note"><span aria-hidden="true"></span>免费开源（AGPL-3.0）· 非官方发行版 · 基于 RustDesk 1.5.5</p>
+          <div class="proof" aria-label="版本特点">
+            <div><strong>与官方互通</strong><span>可连接任何 RustDesk</span></div>
+            <div><strong>远程系统缩放</strong><span>调 Windows 缩放</span></div>
+            <div><strong>按设备记忆</strong><span>屏幕与缩放各自保存</span></div>
+            <div><strong>不会被覆盖</strong><span>不检查官方更新</span></div>
+          </div>
+        </div>
+
+        <div class="app-window" role="img" aria-label="远程会话示意：顶部是卡片式标签页，远程桌面上方浮着带文字标签的深色工具栏">
+          <div class="tabs">
+            <span class="traffic"><i></i><i></i><i></i></span>
+            <span class="tab on"><svg class="ico os"><use href="#i-windows"/></svg>办公室电脑<span class="x">×</span></span>
+            <span class="tab"><svg class="ico os"><use href="#i-apple"/></svg>家里的 Mac</span>
+            <span class="tab"><svg class="ico os"><use href="#i-windows"/></svg>实验室工作站</span>
+          </div>
+          <div class="remote">
+            <div class="rwin rwin-a">
+              <div class="rwin-top"><span>季度报表.xlsx</span><span><i>–</i><i>□</i><i>×</i></span></div>
+              <div class="rwin-body">
+                <div class="line" style="width: 46%"></div><div class="line" style="width: 82%"></div><div class="line" style="width: 64%"></div>
+                <div class="chart"><i style="height: 40%"></i><i style="height: 62%"></i><i style="height: 55%"></i><i style="height: 78%"></i><i style="height: 48%"></i><i style="height: 90%"></i><i style="height: 70%"></i><i style="height: 84%"></i></div>
+              </div>
+            </div>
+            <div class="rwin rwin-b">
+              <div class="rwin-top"><span>文件资源管理器</span><span><i>–</i><i>□</i><i>×</i></span></div>
+              <div class="rwin-body"><div class="line" style="width: 70%"></div><div class="line" style="width: 55%"></div><div class="line" style="width: 80%"></div><div class="line" style="width: 40%"></div><div class="line" style="width: 62%"></div></div>
+            </div>
+            <div class="bar">
+              <span class="bar-chip"><b>18 ms</b><small>60 fps</small></span>
+              <span class="bar-sep"></span>
+              <span class="bar-seg"><i>1</i><i class="on">2</i><i>3</i></span>
+              <span class="bar-btn"><svg class="ico"><use href="#i-control"/></svg><span>控制操作</span></span>
+              <span class="bar-btn"><svg class="ico"><use href="#i-display"/></svg><span>显示</span></span>
+              <span class="bar-btn"><svg class="ico"><use href="#i-quality"/></svg><span>画质</span></span>
+              <span class="bar-btn"><svg class="ico"><use href="#i-keyboard"/></svg><span>键盘</span></span>
+              <span class="bar-btn"><svg class="ico"><use href="#i-chat"/></svg><span>聊天消息</span></span>
+              <span class="bar-btn"><svg class="ico"><use href="#i-record"/></svg><span>录屏</span></span>
+              <span class="bar-sep"></span>
+              <span class="bar-btn danger"><svg class="ico"><use href="#i-close"/></svg><span>断开连接</span></span>
+            </div>
+            <div class="taskbar"><i></i><i></i><i></i><i></i><i></i></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="intro wrap" id="features">
+      <div class="intro-head">
+        <div>
+          <p class="eyebrow">What's different</p>
+          <h2>连接、传输都还是 RustDesk，改的是用起来的手感。</h2>
+        </div>
+        <p class="lede">远程连接、加密和文件传输沿用 RustDesk 原有实现。下面八处改动集中在会话界面、多显示器和主页上。</p>
+      </div>
+      <div class="feature-grid">
+        <article class="feature">
+          <div class="feature-num"><span>01</span><span class="feature-icon" aria-hidden="true"><svg class="ico"><use href="#i-display"/></svg></span></div>
+          <h3>新的会话工具栏</h3>
+          <p>深色、带文字标签的按钮栏，叠在任何远程画面上都看得清；窗口变窄时自动收起文字。</p>
+          <a href="#toolbar">一眼找到按钮</a>
+        </article>
+        <article class="feature">
+          <div class="feature-num"><span>02</span><span class="feature-icon" aria-hidden="true"><svg class="ico"><use href="#i-tabs"/></svg></span></div>
+          <h3>卡片式标签页</h3>
+          <p>当前会话以圆角卡片立在标签栏上，同时连着几台设备也能分清在操作哪一台。</p>
+          <a href="#toolbar">多会话不迷路</a>
+        </article>
+        <article class="feature">
+          <div class="feature-num"><span>03</span><span class="feature-icon" aria-hidden="true"><svg class="ico"><use href="#i-map"/></svg></span></div>
+          <h3>显示器地图</h3>
+          <p>按被控端显示器的真实位置画出每块屏幕，点一下就切换过去。</p>
+          <a href="#displays">像看桌面一样选屏</a>
+        </article>
+        <article class="feature">
+          <div class="feature-num"><span>04</span><span class="feature-icon" aria-hidden="true"><svg class="ico"><use href="#i-open"/></svg></span></div>
+          <h3>连接时打开</h3>
+          <p>每台设备分别设定连上后先看哪块屏幕：上次使用的、主显示器、指定的某一块或全部。</p>
+          <a href="#displays">按设备设定</a>
+        </article>
+        <article class="feature">
+          <div class="feature-num"><span>05</span><span class="feature-icon" aria-hidden="true"><svg class="ico"><use href="#i-scale"/></svg></span></div>
+          <h3>远程系统缩放</h3>
+          <p>在工具栏里把 Windows 被控端的系统缩放改成 100% 到 300%，断开连接后自动恢复。</p>
+          <a href="#scale">高分屏也看得清</a>
+        </article>
+        <article class="feature">
+          <div class="feature-num"><span>06</span><span class="feature-icon" aria-hidden="true"><svg class="ico"><use href="#i-memory"/></svg></span></div>
+          <h3>记住每台设备</h3>
+          <p>上次看的屏幕和设定的缩放按设备保存，下次连接直接用上。</p>
+          <a href="#scale">不用重复设置</a>
+        </article>
+        <article class="feature">
+          <div class="feature-num"><span>07</span><span class="feature-icon" aria-hidden="true"><svg class="ico"><use href="#i-home"/></svg></span></div>
+          <h3>重新设计的主页</h3>
+          <p>本机 ID、密码和服务状态集中在“你的桌面”卡片里，设置入口固定在左下角。</p>
+          <a href="#home">信息集中在一处</a>
+        </article>
+        <article class="feature">
+          <div class="feature-num"><span>08</span><span class="feature-icon" aria-hidden="true"><svg class="ico"><use href="#i-gear"/></svg></span></div>
+          <h3>窗口内设置</h3>
+          <p>设置直接在主窗口里打开，分组圆角列表配右侧开关，点“‹ 主页”返回。</p>
+          <a href="#home">macOS 式的设置页</a>
+        </article>
+      </div>
+    </section>
+
+    <section class="story" id="toolbar">
+      <div class="wrap story-grid">
+        <div class="story-copy">
+          <p class="eyebrow">01–02 · Toolbar &amp; tabs</p>
+          <h2>按钮带着名字，不再靠猜图标。</h2>
+          <p>原来的工具栏是一排小图标，配色跟着本地主题走，盖在浅色的远程桌面上时不容易看清。新工具栏固定使用深色底，每个按钮下面都有文字。</p>
+          <ul class="story-points">
+            <li>左侧的状态小标显示延迟和帧率，圆点按延迟变绿、黄、红；鼠标悬停可看速度、码率和编码格式，点一下打开质量监测。</li>
+            <li>多显示器的设备直接在工具栏上列出屏幕编号，点编号就能切换。</li>
+            <li>窗口太窄放不下文字时，按钮只留图标，鼠标悬停仍有提示。</li>
+            <li>标签栏里当前会话是一张圆角卡片，其余标签以细线分隔。</li>
+          </ul>
+        </div>
+        <div class="showcase">
+          <div class="stage" role="img" aria-label="工具栏示意：窗口较宽时按钮带文字，窗口较窄时只显示图标">
+            <span class="stage-label">窗口较宽时</span>
+            <div class="bar">
+              <span class="bar-chip"><b>18 ms</b><small>60 fps</small></span>
+              <span class="bar-sep"></span>
+              <span class="bar-seg"><i class="on">1</i><i>2</i></span>
+              <span class="bar-btn"><svg class="ico"><use href="#i-control"/></svg><span>控制操作</span></span>
+              <span class="bar-btn on"><svg class="ico"><use href="#i-display"/></svg><span>显示</span></span>
+              <span class="bar-btn"><svg class="ico"><use href="#i-quality"/></svg><span>画质</span></span>
+              <span class="bar-btn"><svg class="ico"><use href="#i-keyboard"/></svg><span>键盘</span></span>
+              <span class="bar-btn"><svg class="ico"><use href="#i-chat"/></svg><span>聊天消息</span></span>
+              <span class="bar-sep"></span>
+              <span class="bar-btn danger"><svg class="ico"><use href="#i-close"/></svg><span>断开连接</span></span>
+            </div>
+            <span class="stage-label">窗口较窄时</span>
+            <div class="bar compact">
+              <span class="bar-chip"><b>18 ms</b></span>
+              <span class="bar-sep"></span>
+              <span class="bar-btn"><svg class="ico"><use href="#i-control"/></svg><span>控制操作</span></span>
+              <span class="bar-btn"><svg class="ico"><use href="#i-display"/></svg><span>显示</span></span>
+              <span class="bar-btn"><svg class="ico"><use href="#i-quality"/></svg><span>画质</span></span>
+              <span class="bar-btn"><svg class="ico"><use href="#i-keyboard"/></svg><span>键盘</span></span>
+              <span class="bar-btn"><svg class="ico"><use href="#i-chat"/></svg><span>聊天消息</span></span>
+              <span class="bar-sep"></span>
+              <span class="bar-btn danger"><svg class="ico"><use href="#i-close"/></svg><span>断开连接</span></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="story" id="displays">
+      <div class="wrap story-grid reverse">
+        <div class="showcase">
+          <div class="stage" role="img" aria-label="显示器菜单示意：三块显示器按真实位置排列，下方可以设定连接时打开哪块屏幕">
+            <div class="stage-row">
+            <div class="menu wide">
+              <div class="menu-title">切换显示器</div>
+              <div class="map">
+                <span class="mon" style="left: 4%; top: 30%; width: 27%; height: 52%">1<small>1920×1080</small></span>
+                <span class="mon on" style="left: 32%; top: 14%; width: 38%; height: 70%">2<small>主显示器</small></span>
+                <span class="mon" style="left: 71%; top: 4%; width: 24%; height: 92%">3<small>竖屏</small></span>
+              </div>
+              <div class="menu-div"></div>
+              <div class="menu-item hover">连接时打开<span class="chev">›</span></div>
+            </div>
+            <div class="menu sub-open">
+              <div class="menu-item"><span class="radio on"></span>上次使用的显示器</div>
+              <div class="menu-item"><span class="radio"></span>主显示器</div>
+              <div class="menu-div"></div>
+              <div class="menu-item"><span class="radio"></span>显示器 1</div>
+              <div class="menu-item"><span class="radio"></span>显示器 2</div>
+              <div class="menu-item"><span class="radio"></span>显示器 3</div>
+              <div class="menu-div"></div>
+              <div class="menu-item"><span class="radio"></span>所有显示器</div>
+            </div>
+            </div>
+          </div>
+        </div>
+        <div class="story-copy">
+          <p class="eyebrow">03–04 · Multiple displays</p>
+          <h2>连上之后，先看到想看的那块屏幕。</h2>
+          <p>被控端接了几块显示器，菜单里就按它们的实际摆放画出几块，横屏、竖屏、大小不同都照实显示。点哪块就切到哪块，不用记编号。</p>
+          <ul class="story-points">
+            <li>“连接时打开”按设备分别设置：上次使用的显示器、主显示器、某一块指定的显示器，或者所有显示器。</li>
+            <li>默认是“上次使用的显示器”：上次在哪块屏幕上断开，下次就从哪块开始。</li>
+            <li>这些设置只保存在控制端，被控端装的是官方版也能用。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="story" id="scale">
+      <div class="wrap story-grid">
+        <div class="story-copy">
+          <p class="eyebrow">05–06 · Remote display scale</p>
+          <h2>远程的高分屏，字太小也能直接调大。</h2>
+          <p>用笔记本连一台 4K 显示器的 Windows 电脑时，远程画面缩小后文字往往小得看不清。现在可以在“显示”菜单里直接修改被控端的 Windows 系统缩放，效果和在对方电脑的“设置 → 显示 → 缩放”里调整一样。</p>
+          <ul class="story-points">
+            <li>可选 100% 到 300%，每块显示器分别设置；选“原始缩放”即恢复。</li>
+            <li>所有远程连接断开后，被控端自动恢复成原来的缩放比例。</li>
+            <li>设定的比例按设备和显示器记住，下次连接时自动套用。</li>
+            <li>需要被控端是 Windows，并且也安装了 pride7 版。</li>
+            <li class="limit">如果被控端在连接期间重启或断电，缩放会停留在修改后的比例，需要在 Windows 设置里手动改回。</li>
+          </ul>
+        </div>
+        <div class="showcase">
+          <div class="stage" role="img" aria-label="远程系统缩放菜单示意：当前选中 150%">
+            <div class="stage-row">
+              <div class="menu">
+                <div class="menu-title">显示 · 显示器 2</div>
+                <div class="menu-item">调节窗口</div>
+                <div class="menu-div"></div>
+                <div class="menu-item"><span class="radio"></span>原始尺寸</div>
+                <div class="menu-item"><span class="radio on"></span>适应窗口</div>
+                <div class="menu-div"></div>
+                <div class="menu-item">分辨率<span class="chev">›</span></div>
+                <div class="menu-item hover">远程系统缩放<span class="chev">›</span></div>
+              </div>
+              <div class="menu" style="width: 170px">
+                <div class="menu-item"><span class="radio"></span>原始缩放</div>
+                <div class="menu-div"></div>
+                <div class="menu-item"><span class="radio"></span>100%</div>
+                <div class="menu-item"><span class="radio"></span>125%</div>
+                <div class="menu-item hover"><span class="radio on"></span>150%</div>
+                <div class="menu-item"><span class="radio"></span>175%</div>
+                <div class="menu-item"><span class="radio"></span>200%</div>
+                <div class="menu-item"><span class="radio"></span>225%</div>
+                <div class="menu-item"><span class="radio"></span>250%</div>
+                <div class="menu-item"><span class="radio"></span>300%</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="story" id="home">
+      <div class="wrap story-grid reverse">
+        <div class="showcase" style="display: grid; gap: 14px">
+          <div class="home-ui" role="img" aria-label="主页示意：左侧是“你的桌面”卡片和设置入口，右侧是连接框和最近访问的设备">
+            <div class="home-side">
+              <div class="desk-card">
+                <h4>你的桌面</h4>
+                <label>ID</label>
+                <div class="pw id">123 456 789<span>⧉</span></div>
+                <label>一次性密码</label>
+                <div class="pw">k7p2x9<span>⧉</span></div>
+                <div class="desk-status">就绪</div>
+              </div>
+              <div class="home-settings hl"><svg class="ico"><use href="#i-gear"/></svg>设置</div>
+            </div>
+            <div class="home-main">
+              <h4>连接远程桌面</h4>
+              <div class="connect"><span>输入对方 ID</span><b>连接</b></div>
+              <h4>最近访问过</h4>
+              <div class="peers">
+                <div class="peer"><div class="peer-shot"></div><p>办公室电脑<small>Windows</small></p></div>
+                <div class="peer"><div class="peer-shot"></div><p>家里的 Mac<small>macOS</small></p></div>
+                <div class="peer"><div class="peer-shot"></div><p>实验室工作站<small>Windows</small></p></div>
+                <div class="peer"><div class="peer-shot"></div><p>客厅主机<small>Linux</small></p></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="story-copy">
+          <p class="eyebrow">07–08 · Home &amp; settings</p>
+          <h2>主页更清楚，设置也找得到。</h2>
+          <p>本机的 ID、密码和服务状态集中放在左侧的“你的桌面”卡片里，ID 和密码旁边各有一个复制按钮。设置不再藏在不显眼的图标后面，而是固定在左下角，带着文字。</p>
+          <ul class="story-points">
+            <li>服务是否就绪直接显示在卡片底部，不用再看状态栏。</li>
+            <li>点“设置”后在主窗口内打开，不会多出一个标签页；点“‹ 主页”回来。</li>
+            <li>设置页改成 macOS 风格：分组的圆角列表、灰色小标题、右侧开关。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="story" id="settings" aria-label="设置页示意">
+      <div class="wrap story-grid">
+        <div class="story-copy">
+          <p class="eyebrow">08 · In-window settings</p>
+          <h2>设置是主窗口的一页，不是另一个标签。</h2>
+          <p>左侧用圆角胶囊标出当前分类，右侧每组设置放在一张圆角卡片里，开关统一放在行尾，扫一眼就能看出哪些开着。</p>
+        </div>
+        <div class="showcase">
+          <div class="settings-ui" role="img" aria-label="设置页示意：左侧分类，右侧分组列表和开关">
+            <div class="settings-head"><span class="back">‹ 主页</span><b>设置</b></div>
+            <div class="settings-body">
+              <div class="settings-nav"><span class="on">常规</span><span>安全</span><span>网络</span><span>显示</span><span>账户</span><span>关于</span></div>
+              <div class="settings-main">
+                <p class="group-label">外观</p>
+                <div class="group">
+                  <div class="row"><span>主题</span><span class="select">跟随系统 ▾</span></div>
+                  <div class="row"><span>语言</span><span class="select">简体中文 ▾</span></div>
+                </div>
+                <p class="group-label">性能</p>
+                <div class="group">
+                  <div class="row"><span>启用硬件编解码<br><small>降低 CPU 占用</small></span><span class="switch on"></span></div>
+                  <div class="row"><span>自适应码率</span><span class="switch on"></span></div>
+                  <div class="row"><span>自动录制传入会话</span><span class="switch"></span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="more" id="notes">
+      <div class="wrap">
+        <div class="intro-head">
+          <div>
+            <p class="eyebrow">Before you install</p>
+            <h2>安装前，有几件事值得知道。</h2>
+          </div>
+          <p class="lede">pride7 版是个人维护的修改版本，与 RustDesk 官方无关。下面是它和官方版之间的关系。</p>
+        </div>
+        <div class="more-grid">
+          <article class="more-item"><span class="feature-icon" aria-hidden="true"><svg class="ico"><use href="#i-link"/></svg></span><h3>与官方版互通</h3><p>可以连接安装官方 RustDesk 的设备，对方也能连你。界面上的改动只需控制端安装本版本；“远程系统缩放”需要被控端也安装。</p></article>
+          <article class="more-item"><span class="feature-icon" aria-hidden="true"><svg class="ico"><use href="#i-server"/></svg></span><h3>服务器</h3><p>和官方版一样，默认使用 RustDesk 的公共服务器，装好即可使用；也可以在“设置 → 网络”里填写自建的服务器。</p></article>
+          <article class="more-item"><span class="feature-icon" aria-hidden="true"><svg class="ico"><use href="#i-shield"/></svg></span><h3>更新方式</h3><p>本版本不检查官方更新，不会被官方版本自动覆盖。有新版本时，回到本页下载并覆盖安装即可。</p></article>
+          <article class="more-item"><span class="feature-icon" aria-hidden="true"><svg class="ico"><use href="#i-code"/></svg></span><h3>开源与声明</h3><p>基于 RustDesk 源代码修改，按 AGPL-3.0 开源，完整源代码在 GitHub。本版本的问题请不要反馈给 RustDesk 官方。</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="download" id="download">
+      <div class="wrap">
+        <div class="download-card">
+          <p class="eyebrow">Download</p>
+          <h2>下载 RustDesk pride7 版。</h2>
+          <p>安装包通过 GitHub Releases 发布，免费使用。目前提供 Windows（64 位）和 Apple 芯片 Mac 两个版本。</p>
+          <div class="platforms" aria-label="可用平台"><span data-os="Windows">Windows · x64</span><span data-os="macOS">macOS · Apple 芯片</span></div>
+          <div class="actions">
+            <a class="button button-primary" id="download-latest" href="https://github.com/pride7/rustdesk/releases/latest" target="_blank" rel="noopener">下载最新版本 <span aria-hidden="true">↗</span></a>
+            <a class="button button-ghost" href="https://github.com/pride7/rustdesk/tree/pride7" target="_blank" rel="noopener">查看源代码 <span aria-hidden="true">↗</span></a>
+          </div>
+          <p class="download-note">安装包没有商业代码签名。Windows 弹出“Windows 已保护你的电脑”时，点“更多信息 → 仍要运行”；macOS 首次打开被拦截时，到“系统设置 → 隐私与安全性”点“仍要打开”。在 Mac 上被远程控制前，还需要在同一页面为 RustDesk 打开“屏幕录制”和“辅助功能”权限。</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <div class="footer-inner">
+      <div>
+        <div class="footer-brand">RustDesk <small>pride7 版</small></div>
+        <p>基于 RustDesk 修改 · AGPL-3.0 开源 · 非官方发行版 · RustDesk 名称与图标归其原作者所有</p>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/pride7/rustdesk/tree/pride7" target="_blank" rel="noopener">源代码</a>
+        <a href="https://github.com/pride7/rustdesk/releases/latest" target="_blank" rel="noopener">下载</a>
+        <a href="https://github.com/rustdesk/rustdesk" target="_blank" rel="noopener">原版 RustDesk</a>
+        <a href="https://pride7.github.io/">作者主页</a>
+      </div>
+    </div>
+  </footer>
+  <script>
+    (() => {
+      const ua = navigator.userAgent;
+      const os = /Android|iPhone|iPad|iPod/i.test(ua) ? '' : /Mac/i.test(ua) ? 'macOS' : /Win/i.test(ua) ? 'Windows' : '';
+      if (os) {
+        document.querySelectorAll(`.platforms [data-os="${os}"]`).forEach(el => el.classList.add('is-current'));
+        document.getElementById('download-latest').firstChild.textContent = `下载 ${os} 版 `;
+      }
+
+      if (!('IntersectionObserver' in window)) return;
+
+      const reveal = new IntersectionObserver(entries => {
+        for (const e of entries) if (e.isIntersecting) { e.target.classList.add('is-in'); reveal.unobserve(e.target); }
+      }, { rootMargin: '0px 0px -8% 0px' });
+      document.documentElement.classList.add('reveal-ready');
+      document.querySelectorAll('.showcase').forEach(el => reveal.observe(el));
+
+      const links = new Map([...document.querySelectorAll('.nav-links a[href^="#"]')].map(a => [a.hash.slice(1), a]));
+      const spy = new IntersectionObserver(entries => {
+        for (const e of entries) if (e.isIntersecting) links.forEach((a, id) => a.classList.toggle('is-active', id === e.target.id));
+      }, { rootMargin: '-45% 0px -50% 0px' });
+      document.querySelectorAll('main section[id]').forEach(el => spy.observe(el));
+    })();
+  </script>
+</body>
+</html>
