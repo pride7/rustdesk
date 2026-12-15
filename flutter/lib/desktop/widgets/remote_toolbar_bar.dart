@@ -541,11 +541,12 @@ class _MonitorSegment extends StatelessWidget {
   }
 
   Widget _openOnConnectMenu() {
-    final value =
+    final mode =
         bind.mainGetPeerOptionSync(id: ffi.id, key: kOptionDefaultDisplay);
+    final value = mode == 'last' ? '' : mode;
     void onChanged(String? v) {
       if (v == null) return;
-      if (v == 'last') {
+      if (v == '') {
         bind.sessionPeerOption(
             sessionId: ffi.sessionId,
             name: kOptionLastDisplay,
@@ -566,8 +567,8 @@ class _MonitorSegment extends StatelessWidget {
       ffi: ffi,
       child: Text(translate('Open on connect')),
       menuChildren: [
-        item('', translate('Primary display')),
-        item('last', translate('Last used display')),
+        item('', translate('Last used display')),
+        item('primary', translate('Primary display')),
         const Divider(),
         for (var i = 0; i < count; i++)
           item('$i', '${translate('Monitor')} ${i + 1}'),

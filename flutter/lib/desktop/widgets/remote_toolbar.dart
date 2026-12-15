@@ -1890,15 +1890,13 @@ class _RectValueThumbShape extends SliderComponentShape {
 /// Sets the Windows display scale of the peer's current display, the "Scale" of
 /// its display settings: text and apps get larger at the same resolution, and
 /// the whole screen still fits the window. The peer restores the scale when
-/// the last controller disconnects.
+/// the last controller disconnects; the choice is kept per peer and applied
+/// again on the next connection.
 class _DisplayScaleMenu extends StatelessWidget {
   final FFI ffi;
   const _DisplayScaleMenu({Key? key, required this.ffi}) : super(key: key);
 
   static const List<int> _percents = [100, 125, 150, 175, 200, 225, 250, 300];
-  // Session and display -> the scale chosen here; absent when unchanged. The
-  // session sends it again after a reconnect, so it stays in effect.
-  static final Map<String, int> _chosen = {};
 
   @override
   Widget build(BuildContext context) {
@@ -1911,19 +1909,15 @@ class _DisplayScaleMenu extends StatelessWidget {
         display == kAllDisplayValue) {
       return Offstage();
     }
-    final key = '${ffi.sessionId}/$display';
     void onChanged(int? percent) {
       if (percent == null) return;
-      if (percent == 0) {
-        _chosen.remove(key);
-      } else {
-        _chosen[key] = percent;
-      }
+      ffi.ffiModel.rememberDisplayScale(ffi.id, display, percent);
       bind.sessionChangeDisplayScale(
           sessionId: ffi.sessionId, display: display, percent: percent);
     }
 
-    final groupValue = _chosen[key] ?? 0;
+    final groupValue =
+        ffi.ffiModel.rememberedDisplayScales(ffi.id)[display] ?? 0;
     return _SubmenuButton(
       ffi: ffi,
       menuChildren: [

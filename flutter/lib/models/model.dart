@@ -1504,6 +1504,7 @@ class FfiModel with ChangeNotifier {
 
     if (!isCache) {
       tryUseAllMyDisplaysForTheRemoteSession(peerId);
+      applyRememberedDisplayScales(peerId);
     }
   }
 
@@ -1556,17 +1557,64 @@ class FfiModel with ChangeNotifier {
     }
     final mode =
         bind.mainGetPeerOptionSync(id: peerId, key: kOptionDefaultDisplay);
-    return int.tryParse(mode == 'last'
+    if (mode == 'primary') return null;
+    return int.tryParse(mode == '' || mode == 'last'
         ? bind.mainGetPeerOptionSync(id: peerId, key: kOptionLastDisplay)
         : mode);
   }
 
   void rememberLastDisplay(String peerId, int display) {
-    if (bind.mainGetPeerOptionSync(id: peerId, key: kOptionDefaultDisplay) ==
-        'last') {
+    final mode =
+        bind.mainGetPeerOptionSync(id: peerId, key: kOptionDefaultDisplay);
+    if (mode == '' || mode == 'last') {
       bind.sessionPeerOption(
           sessionId: sessionId, name: kOptionLastDisplay, value: '$display');
     }
+  }
+
+  Map<int, int> rememberedDisplayScales(String peerId) {
+    final value =
+        bind.mainGetPeerOptionSync(id: peerId, key: kOptionDisplayScales);
+    if (value.isEmpty) return {};
+    try {
+      return (json.decode(value) as Map<String, dynamic>)
+          .map((display, percent) =>
+              MapEntry(int.parse(display), percent as int));
+    } catch (e) {
+      debugPrint('Failed to parse $kOptionDisplayScales "$value": $e');
+      return {};
+    }
+  }
+
+  // 0 is the display's original scale.
+  void rememberDisplayScale(String peerId, int display, int percent) {
+    final scales = rememberedDisplayScales(peerId);
+    if (percent == 0) {
+      scales.remove(display);
+    } else {
+      scales[display] = percent;
+    }
+    bind.sessionPeerOption(
+        sessionId: sessionId,
+        name: kOptionDisplayScales,
+        value: scales.isEmpty
+            ? ''
+            : json.encode(scales.map((d, p) => MapEntry('$d', p))));
+  }
+
+  void applyRememberedDisplayScales(String peerId) {
+    if (!isDesktop ||
+        parent.target?.connType != ConnType.defaultConn ||
+        _pi.platform != kPeerPlatformWindows ||
+        _pi.platformAdditions[kPlatformAdditionsSupportDisplayScale] != true) {
+      return;
+    }
+    rememberedDisplayScales(peerId).forEach((display, percent) {
+      if (display < _pi.displays.length) {
+        bind.sessionChangeDisplayScale(
+            sessionId: sessionId, display: display, percent: percent);
+      }
+    });
   }
 
   tryUseAllMyDisplaysForTheRemoteSession(String peerId) async {
