@@ -61,7 +61,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   Widget build(BuildContext context) {
     super.build(context);
     final isIncomingOnly = bind.isIncomingOnly();
-    return _buildBlock(
+    return _withInWindowSettings(_buildBlock(
         child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -72,7 +72,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
         if (!isIncomingOnly) const VerticalDivider(width: 1),
         if (!isIncomingOnly) Expanded(child: buildRightPane(context)),
       ],
-    ));
+    )));
   }
 
   Widget _buildBlock({required Widget child}) {

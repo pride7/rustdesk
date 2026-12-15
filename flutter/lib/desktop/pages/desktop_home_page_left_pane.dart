@@ -13,6 +13,26 @@ class _LeftPaneStyle {
 }
 
 extension _CardLeftPane on _DesktopHomePageState {
+  // The regular client opens settings in the main window instead of a tab.
+  // The home page stays mounted underneath, so it keeps its state.
+  Widget _withInWindowSettings(Widget home) {
+    if (bind.isIncomingOnly() || bind.isOutgoingOnly()) return home;
+    return Obx(() {
+      final page = DesktopTabPage.inWindowSettings.value;
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          Offstage(offstage: page != null, child: home),
+          if (page != null)
+            DesktopSettingPage(
+              initialTabkey: page,
+              onBack: () => DesktopTabPage.inWindowSettings.value = null,
+            ),
+        ],
+      );
+    });
+  }
+
   // The left pane of the regular client: the local ID, password and service
   // status on one card, and settings always in sight at the bottom.
   Widget _buildCardLeftPane(BuildContext context) {
