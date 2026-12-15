@@ -119,6 +119,18 @@ pub fn get_active_username() -> String {
     "android".into()
 }
 
+// Not in upstream RustDesk. pride7's Android app only controls other devices,
+// so it runs in the outgoing-only mode of custom clients, unless a custom
+// client config already chose a connection type.
+#[cfg(target_os = "android")]
+pub fn use_outgoing_only() {
+    hbb_common::config::HARD_SETTINGS
+        .write()
+        .unwrap()
+        .entry("conn-type".to_owned())
+        .or_insert_with(|| "outgoing".to_owned());
+}
+
 #[cfg(target_os = "android")]
 pub const PA_SAMPLE_RATE: u32 = 48000;
 
