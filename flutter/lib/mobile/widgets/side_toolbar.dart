@@ -399,14 +399,23 @@ class _DisplayPanelState extends State<_DisplayPanel> {
           child: Wrap(
             spacing: 8,
             runSpacing: 4,
-            children: items
-                .map((e) => ChoiceChip(
-                      label: e.child,
-                      selected: e.value == groupValue,
-                      onSelected:
-                          e.onChanged == null ? null : (_) => onSelected(e),
-                    ))
-                .toList(),
+            children: items.map((e) {
+              final selected = e.value == groupValue;
+              return ChoiceChip(
+                label: e.child,
+                selected: selected,
+                showCheckmark: false,
+                selectedColor: MyTheme.accent.withOpacity(0.14),
+                side: BorderSide(
+                    color: selected
+                        ? MyTheme.accent
+                        : theme.dividerColor.withOpacity(0.4)),
+                labelStyle: TextStyle(
+                    color: selected ? MyTheme.accent : null,
+                    fontWeight: selected ? FontWeight.w600 : null),
+                onSelected: e.onChanged == null ? null : (_) => onSelected(e),
+              );
+            }).toList(),
           ),
         );
 
