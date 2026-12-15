@@ -156,30 +156,36 @@ Future<void> showSidePanel(BuildContext context,
           child: SizedBox(
             width: math.min(360.0, size.width * 0.86),
             height: size.height,
-            child: SafeArea(
-              left: false,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 6, 4, 0),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(title,
-                              style: theme.textTheme.titleMedium
-                                  ?.copyWith(fontWeight: FontWeight.w600)),
-                        ),
-                        IconButton(
-                          tooltip: translate('Close'),
-                          icon: const Icon(Icons.close),
-                          onPressed: () => Navigator.of(context).pop(),
-                        ),
-                      ],
+            // The panel hugs the right edge, so a cutout on the left must not
+            // indent its list tiles.
+            child: MediaQuery.removePadding(
+              context: context,
+              removeLeft: true,
+              child: SafeArea(
+                left: false,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 6, 4, 0),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(title,
+                                style: theme.textTheme.titleMedium
+                                    ?.copyWith(fontWeight: FontWeight.w600)),
+                          ),
+                          IconButton(
+                            tooltip: translate('Close'),
+                            icon: const Icon(Icons.close),
+                            onPressed: () => Navigator.of(context).pop(),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  Expanded(child: builder(context)),
-                ],
+                    Expanded(child: builder(context)),
+                  ],
+                ),
               ),
             ),
           ),
