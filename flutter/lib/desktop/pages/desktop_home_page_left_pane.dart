@@ -1,0 +1,209 @@
+part of 'desktop_home_page.dart';
+
+class _LeftPaneStyle {
+  static const double width = 240;
+  static const double radius = 12;
+
+  static Color? text(BuildContext context) =>
+      Theme.of(context).textTheme.titleLarge?.color;
+
+  static Color? muted(BuildContext context) => text(context)?.withOpacity(0.55);
+
+  static Color? hover(BuildContext context) => MyTheme.color(context).highlight;
+}
+
+extension _CardLeftPane on _DesktopHomePageState {
+  // The left pane of the regular client: the local ID, password and service
+  // status on one card, and settings always in sight at the bottom.
+  Widget _buildCardLeftPane(BuildContext context) {
+    return ChangeNotifierProvider.value(
+      value: gFFI.serverModel,
+      child: Container(
+        width: _LeftPaneStyle.width,
+        color: Theme.of(context).colorScheme.background,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                controller: _leftPaneScrollController,
+                padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    buildPresetPasswordWarning(),
+                    if (bind.isCustomClient())
+                      Center(child: loadPowered(context)),
+                    Center(child: loadLogo()),
+                    Text(
+                      translate('Your Desktop'),
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: _LeftPaneStyle.muted(context),
+                      ),
+                    ).marginOnly(left: 4, bottom: 10),
+                    const _LocalDeskCard(),
+                    Obx(() => buildHelpCards(stateGlobal.updateUrl.value)),
+                  ],
+                ),
+              ),
+            ),
+            if (!bind.isDisableSettings()) const _SettingsEntry(),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LocalDeskCard extends StatelessWidget {
+  const _LocalDeskCard();
+
+  static void _copy(String text) {
+    Clipboard.setData(ClipboardData(text: text));
+    showToast(translate('Copied'));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Consumer<ServerModel>(builder: (context, model, _) {
+      final showOneTime = model.approveMode != 'click' &&
+          model.verificationMethod != kUsePermanentPassword;
+      return Container(
+        padding: const EdgeInsets.fromLTRB(16, 14, 8, 12),
+        decoration: BoxDecoration(
+          color: Theme.of(context).scaffoldBackgroundColor,
+          borderRadius: BorderRadius.circular(_LeftPaneStyle.radius),
+          border: Border.all(color: Theme.of(context).dividerColor),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _label(context, 'ID'),
+            Row(
+              children: [
+                Expanded(child: _value(model.serverId, 22, copyable: true)),
+                _CardAction(
+                  icon: Icons.copy_rounded,
+                  tooltip: 'Copy to clipboard',
+                  onTap: () => _copy(model.serverId.text),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            _label(context, 'One-time Password'),
+            Row(
+              children: [
+                Expanded(
+                    child:
+                        _value(model.serverPasswd, 16, copyable: showOneTime)),
+                if (showOneTime)
+                  _CardAction(
+                    icon: Icons.copy_rounded,
+                    tooltip: 'Copy to clipboard',
+                    onTap: () => _copy(model.serverPasswd.text),
+                  ),
+                if (showOneTime)
+                  _CardAction(
+                    icon: Icons.refresh_rounded,
+                    tooltip: 'Refresh Password',
+                    onTap: () => bind.mainUpdateTemporaryPassword(),
+                  ),
+                if (!bind.isDisableSettings())
+                  _CardAction(
+                    icon: Icons.edit_outlined,
+                    tooltip: 'Change Password',
+                    onTap: () =>
+                        DesktopSettingPage.switch2page(SettingsTabKey.safety),
+                  ),
+              ],
+            ),
+            const Divider(height: 24),
+            const OnlineStatusWidget(compact: true),
+          ],
+        ),
+      );
+    });
+  }
+
+  Widget _label(BuildContext context, String key) => Text(
+        translate(key),
+        style: TextStyle(fontSize: 12, color: _LeftPaneStyle.muted(context)),
+      );
+
+  Widget _value(TextEditingController controller, double fontSize,
+      {required bool copyable}) {
+    return GestureDetector(
+      onDoubleTap: copyable ? () => _copy(controller.text) : null,
+      child: ValueListenableBuilder<TextEditingValue>(
+        valueListenable: controller,
+        builder: (context, value, _) => FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            value.text,
+            maxLines: 1,
+            style: TextStyle(fontSize: fontSize, height: 1.4),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CardAction extends StatelessWidget {
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+
+  const _CardAction(
+      {required this.icon, required this.tooltip, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: translate(tooltip),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(6),
+        hoverColor: _LeftPaneStyle.hover(context),
+        child: Padding(
+          padding: const EdgeInsets.all(5),
+          child: Icon(icon, size: 16, color: _LeftPaneStyle.muted(context)),
+        ),
+      ),
+    );
+  }
+}
+
+class _SettingsEntry extends StatelessWidget {
+  const _SettingsEntry();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(10, 4, 10, 12),
+      child: InkWell(
+        onTap: DesktopTabPage.onAddSetting,
+        borderRadius: BorderRadius.circular(8),
+        hoverColor: _LeftPaneStyle.hover(context),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Row(
+            children: [
+              Icon(Icons.settings_outlined,
+                  size: 20, color: _LeftPaneStyle.muted(context)),
+              const SizedBox(width: 10),
+              Text(
+                translate('Settings'),
+                style: TextStyle(
+                    fontSize: 14, color: _LeftPaneStyle.text(context)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
