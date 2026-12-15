@@ -21,7 +21,8 @@ jobs:
   build-ios:
     needs: [generate-bridge]
     name: build ipa aarch64-apple-ios
-    runs-on: macos-latest
+    # Cross-compiles, so an Intel runner works; arm64 runners are often out of capacity.
+    runs-on: macos-15-intel
     steps:
       - name: Install dependencies
         run: brew install nasm yasm
