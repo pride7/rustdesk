@@ -88,6 +88,13 @@ jobs:
       - name: Build rustdesk lib
         run: cargo build --locked --features flutter,hwcodec --release --target aarch64-apple-ios --lib
 
+      - name: Upload lib for the simulator build
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: liblibrustdesk-aarch64-apple-ios
+          path: target/aarch64-apple-ios/release/liblibrustdesk.a
+          retention-days: 3
+
       - name: Get Flutter packages (lockfile enforced)
         working-directory: flutter
         run: flutter pub get --enforce-lockfile
@@ -107,3 +114,92 @@ jobs:
         with:
           name: rustdesk-pride7-${{ env.VERSION }}-aarch64.ipa
           path: rustdesk-pride7-${{ env.VERSION }}-aarch64.ipa
+
+  # For testing without an iPhone. libvpx and libsodium have no arm64
+  # simulator builds, so the device lib is retagged for the simulator: arm64
+  # code is the same on both, only the platform the objects name differs.
+  build-ios-simulator:
+    needs: [generate-bridge, build-ios]
+    name: build simulator app
+    runs-on: macos-latest
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+          submodules: recursive
+
+      - name: Install flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          channel: "stable"
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+
+      - name: Patch flutter
+        run: |
+          cd $(dirname $(dirname $(which flutter)))
+          git apply ${{ github.workspace }}/.github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff
+
+      - name: Restore bridge files
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: bridge-artifact
+          path: ./
+
+      - name: Download device lib
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: liblibrustdesk-aarch64-apple-ios
+          path: target/aarch64-apple-ios/release
+
+      - name: Retag the lib for the simulator
+        shell: python3 {0}
+        run: |
+          # LC_BUILD_VERSION gets platform 7 (iOS simulator) instead of 2 (iOS).
+          # LC_VERSION_MIN_IPHONEOS has no simulator form of its size, so it becomes
+          # LC_SOURCE_VERSION, which the linker ignores. No size changes, so the
+          # archive is patched in place.
+          import struct
+          path = "target/aarch64-apple-ios/release/liblibrustdesk.a"
+          buf = bytearray(open(path, "rb").read())
+          assert buf[:8] == b"!<arch>\n"
+          counts = {"members": 0, "build_version": 0, "version_min": 0}
+          off = 8
+          while off + 60 <= len(buf):
+              name = buf[off:off + 16].decode().strip()
+              size = int(buf[off + 48:off + 58].decode().strip())
+              obj = off + 60 + (int(name[3:]) if name.startswith("#1/") else 0)
+              if struct.unpack_from("<I", buf, obj)[0] == 0xFEEDFACF:
+                  p = obj + 32
+                  for _ in range(struct.unpack_from("<I", buf, obj + 16)[0]):
+                      cmd, cmdsize = struct.unpack_from("<II", buf, p)
+                      if cmd == 0x32 and struct.unpack_from("<I", buf, p + 8)[0] == 2:
+                          struct.pack_into("<I", buf, p + 8, 7)
+                          counts["build_version"] += 1
+                      elif cmd == 0x25 and cmdsize == 16:
+                          struct.pack_into("<IIQ", buf, p, 0x2A, 16, 0)
+                          counts["version_min"] += 1
+                      p += cmdsize
+              counts["members"] += 1
+              off = off + 60 + size + (size & 1)
+          open(path, "wb").write(buf)
+          print(counts)
+
+      - name: Get Flutter packages (lockfile enforced)
+        working-directory: flutter
+        run: flutter pub get --enforce-lockfile
+
+      - name: Build simulator app
+        shell: bash
+        run: |
+          pushd flutter
+          flutter build ios --simulator --debug
+          popd
+          (cd flutter/build/ios/iphonesimulator && zip -qry ../../../../rustdesk-pride7-${{ env.VERSION }}-ios-simulator.zip Runner.app)
+
+      - name: Upload simulator app
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: rustdesk-pride7-${{ env.VERSION }}-ios-simulator.zip
+          path: rustdesk-pride7-${{ env.VERSION }}-ios-simulator.zip
+          retention-days: 7
