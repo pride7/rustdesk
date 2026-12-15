@@ -25,6 +25,7 @@ import '../../models/shortcut_model.dart';
 import '../../utils/image.dart';
 import '../widgets/dialog.dart';
 import '../widgets/custom_scale_widget.dart';
+import '../widgets/side_toolbar.dart';
 
 final initText = '1' * 1024;
 
@@ -484,9 +485,78 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
 
   Widget _bottomWidget() => _showGestureHelp
       ? getGestureHelp()
-      : (_showBar && gFFI.ffiModel.pi.displays.isNotEmpty
+      : (_showBar && !isMobile && gFFI.ffiModel.pi.displays.isNotEmpty
           ? getBottomAppBar()
           : Offstage());
+
+  // Not in upstream RustDesk. On phones pride7 shows these buttons on the right
+  // edge instead of the bottom bar, with the bottom bar's conditions.
+  Widget _sideToolbar() => Obx(() {
+        final ffiModel = gFFI.ffiModel;
+        if (ffiModel.pi.displays.isEmpty ||
+            ffiModel.waitForFirstImage.isTrue ||
+            (keyboardVisibilityController.isVisible && _showEdit)) {
+          return const SizedBox.shrink();
+        }
+        final canInput = !(ffiModel.viewOnly || !ffiModel.keyboard);
+        void afterPanel(_) => _disableAndroidSoftKeyboard();
+        return SideToolbar(items: [
+          if (bind.mainGetBuildinOption(
+                  key: kOptionHideToolbarDisplaySettings) !=
+              'Y')
+            SideToolbarItem(
+                Icons.desktop_windows_outlined,
+                translate('Display'),
+                () => showDisplayPanel(context, gFFI, widget.id,
+                        onMore: () => showOptions(
+                            context, widget.id, gFFI.dialogManager))
+                    .then(afterPanel)),
+          if (canInput)
+            SideToolbarItem(
+                Icons.keyboard_outlined, translate('Keyboard'), openKeyboard),
+          if (canInput && ffiModel.isPeerAndroid)
+            SideToolbarItem(
+                Icons.build_outlined,
+                translate('Mobile Actions'),
+                () => gFFI.dialogManager.toggleMobileActionsOverlay(ffi: gFFI)),
+          if (canInput &&
+              !ffiModel.isPeerAndroid &&
+              bind.mainGetBuildinOption(
+                      key: kOptionHideToolbarKeyboardSettings) !=
+                  'Y')
+            SideToolbarItem(
+                ffiModel.touchMode
+                    ? Icons.touch_app_outlined
+                    : Icons.mouse_outlined,
+                translate(ffiModel.touchMode ? 'Touch mode' : 'Mouse mode'),
+                () => showGesturePanel(context, gFFI).then(afterPanel)),
+          SideToolbarItem(Icons.chat_bubble_outline, translate('Chat'),
+              () async {
+            final voice = isAndroid &&
+                await gFFI.invokeMethod(
+                        "get_value", "KEY_IS_SUPPORT_VOICE_CALL") ==
+                    true;
+            if (!mounted) return;
+            if (voice) {
+              showChatPanel(context, gFFI,
+                      onTextChat: () => onPressedTextChat(widget.id))
+                  .then(afterPanel);
+            } else {
+              onPressedTextChat(widget.id);
+            }
+          }),
+          SideToolbarItem(
+              Icons.more_horiz,
+              translate('More'),
+              () => showMenuPanel(context, translate('More'), [
+                    _getMobileActionMenus(),
+                    toolbarControls(context, widget.id, gFFI),
+                  ]).then(afterPanel)),
+          SideToolbarItem(Icons.close, translate('Disconnect'),
+              () => clientClose(sessionId, gFFI),
+              danger: true),
+        ]);
+      });
 
   @override
   Widget build(BuildContext context) {
@@ -732,6 +802,7 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
           FloatingMouse(
             ffi: gFFI,
           ),
+        if (isMobile) _sideToolbar(),
       ]);
 
   Widget getBodyForMobile() {

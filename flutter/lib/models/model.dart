@@ -1603,7 +1603,7 @@ class FfiModel with ChangeNotifier {
   }
 
   void applyRememberedDisplayScales(String peerId) {
-    if (!isDesktop ||
+    if (isWeb ||
         parent.target?.connType != ConnType.defaultConn ||
         _pi.platform != kPeerPlatformWindows ||
         _pi.platformAdditions[kPlatformAdditionsSupportDisplayScale] != true) {
