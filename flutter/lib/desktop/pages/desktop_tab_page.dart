@@ -18,8 +18,16 @@ class DesktopTabPage extends StatefulWidget {
   @override
   State<DesktopTabPage> createState() => _DesktopTabPageState();
 
+  // The settings page the home tab shows in place of the home page, in the
+  // regular client; null shows the home page.
+  static final Rx<SettingsTabKey?> inWindowSettings = Rx<SettingsTabKey?>(null);
+
   static void onAddSetting(
       {SettingsTabKey initialPage = SettingsTabKey.general}) {
+    if (!bind.isIncomingOnly() && !bind.isOutgoingOnly()) {
+      inWindowSettings.value = initialPage;
+      return;
+    }
     try {
       DesktopTabController tabController = Get.find<DesktopTabController>();
       tabController.add(TabInfo(
@@ -97,7 +105,10 @@ class _DesktopTabPageState extends State<DesktopTabPage> {
             body: DesktopTab(
               controller: tabController,
               tail: Offstage(
-                offstage: bind.isIncomingOnly() || bind.isDisableSettings(),
+                // The regular client has settings in its home page.
+                offstage: bind.isIncomingOnly() ||
+                    bind.isDisableSettings() ||
+                    !bind.isOutgoingOnly(),
                 child: ActionIcon(
                   message: 'Settings',
                   icon: IconFont.menu,
