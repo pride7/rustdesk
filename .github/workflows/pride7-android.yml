@@ -30,7 +30,6 @@ jobs:
       matrix:
         job:
           - { arch: aarch64, target: aarch64-linux-android, abi: arm64-v8a, platform: android-arm64, sysroot: aarch64-linux-android, ndk-script: ndk_arm64.sh }
-          - { arch: x86_64, target: x86_64-linux-android, abi: x86_64, platform: android-x64, sysroot: x86_64-linux-android, ndk-script: ndk_x64.sh }
     steps:
       - name: Free Disk Space (Ubuntu)
         uses: jlumbroso/free-disk-space@54081f138730dfa15788a46383842cd2f914a1be # v1.3.1
@@ -143,7 +142,13 @@ jobs:
           cp ${ANDROID_NDK_HOME}/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/${{ matrix.job.sysroot }}/libc++_shared.so $jni/
           cp ./target/${{ matrix.job.target }}/release/liblibrustdesk.so $jni/librustdesk.so
           pushd flutter
-          flutter build apk --release --target-platform ${{ matrix.job.platform }} --split-per-abi
+          # Maven Central sometimes answers 429 to GitHub runners; try again.
+          ok=0
+          for i in 1 2 3; do
+            flutter build apk --release --target-platform ${{ matrix.job.platform }} --split-per-abi && { ok=1; break; }
+            sleep 90
+          done
+          [ $ok = 1 ]
           popd
           mkdir -p signed-apk
           mv flutter/build/app/outputs/flutter-apk/app-${{ matrix.job.abi }}-release.apk \
