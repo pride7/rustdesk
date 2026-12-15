@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="RustDesk pride7 版：基于开源远程桌面 RustDesk 修改的非官方版本，重新设计了会话工具栏、标签页与主页，并改进了多显示器与 Windows 系统缩放的使用体验。">
+  <meta name="description" content="RustDesk pride7 版：基于开源远程桌面 RustDesk 修改的非官方版本，重新设计了会话工具栏、标签页与主页，并改进了多显示器与 Windows 系统缩放的使用体验；另有用手机控制电脑的安卓版。">
   <meta name="theme-color" content="#0c1524">
   <meta property="og:type" content="website">
   <meta property="og:title" content="RustDesk · pride7 版 —— 更顺手的远程桌面">
-  <meta property="og:description" content="基于开源远程桌面 RustDesk 修改的非官方版本：新的会话工具栏与标签页、多显示器改进、远程系统缩放，可与官方 RustDesk 互相连接。">
+  <meta property="og:description" content="基于开源远程桌面 RustDesk 修改的非官方版本：新的会话工具栏与标签页、多显示器改进、远程系统缩放、安卓控制端，可与官方 RustDesk 互相连接。">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:url" content="https://pride7.github.io/rustdesk/">
   <meta property="og:image" content="https://pride7.github.io/rustdesk/icon.png">
@@ -236,6 +236,40 @@
     .switch.on::after { margin-left: 12px; }
     .select { padding: 3px 8px; border: 1px solid #dde3ea; border-radius: 6px; color: var(--ink-soft); }
 
+    /* Android mock (sized in cqw so it scales with the phone) */
+    .phone { container-type: inline-size; width: min(100%, 520px); padding: 7px; border-radius: 26px; background: #0b0d11; box-shadow: 0 18px 40px rgba(0, 0, 30, .4), inset 0 0 0 1px rgba(255, 255, 255, .12); }
+    .phone-screen { position: relative; height: 50cqw; overflow: hidden; border-radius: 19px; background: radial-gradient(circle at 70% 30%, #3f7fe0 0, transparent 55%), radial-gradient(circle at 18% 80%, #7a4fd0 0, transparent 50%), linear-gradient(140deg, #1c3f8a, #26206a); }
+    .pwin { position: absolute; overflow: hidden; border-radius: 1.4cqw; background: #f7f8fa; box-shadow: 0 2cqw 5cqw rgba(0, 0, 30, .35); }
+    .pwin .rwin-top { height: 4.2cqw; padding: 0 1.8cqw; font-size: 1.6cqw; }
+    .pwin .rwin-top i { width: 3cqw; }
+    .pwin .rwin-body { padding: 2.2cqw 2.4cqw; }
+    .pwin .line { height: 1.2cqw; margin-bottom: 1.4cqw; }
+    .pwin .chart { gap: 1cqw; height: 11cqw; margin-top: 1.6cqw; }
+    .pwin-a { left: 5%; top: 9%; width: 50%; height: 70%; }
+    .pwin-b { left: 42%; top: 27%; width: 34%; height: 50%; }
+    .phone .taskbar { gap: 1.3cqw; height: 6cqw; padding-top: 1.2cqw; }
+    .phone .taskbar i { width: 3.6cqw; height: 3.6cqw; border-radius: 1cqw; }
+    .vbar { position: absolute; right: 1.2cqw; top: 50%; display: grid; justify-items: center; padding: .7cqw; border: 1px solid var(--bar-line); border-radius: 2.6cqw; background: rgba(24, 27, 33, .95); color: var(--bar-text); box-shadow: 0 1.2cqw 3cqw rgba(0, 0, 0, .38); transform: translateY(-50%); }
+    .vbar > span { display: grid; align-content: center; justify-items: center; gap: .7cqw; width: 10cqw; height: 6.6cqw; font-size: 1.75cqw; line-height: 1; white-space: nowrap; }
+    .vbar .ico { width: 3cqw; height: 3cqw; }
+    .vbar .danger { color: var(--coral); }
+    .vbar-sep { width: 6.6cqw; height: 1px; margin: .4cqw 0; background: var(--bar-line); }
+    .vbar-fold { display: grid; place-items: center; height: 3.8cqw; color: var(--bar-muted); font: 700 2.4cqw/1 var(--sans); font-style: normal; }
+    .phone-dim { position: absolute; inset: 0; background: rgba(0, 0, 0, .38); }
+    .vpanel { position: absolute; top: 0; right: 0; bottom: 0; width: 44%; padding-top: 1.2cqw; overflow: hidden; border-radius: 3.2cqw 0 0 3.2cqw; background: #fff; color: var(--ink); box-shadow: -1cqw 0 4cqw rgba(0, 0, 0, .3); font-size: 1.9cqw; line-height: 1.3; }
+    .vpanel-head { display: flex; align-items: center; justify-content: space-between; padding: .6cqw 2.6cqw .4cqw 3.2cqw; }
+    .vpanel-head b { font-size: 2.3cqw; }
+    .vpanel-head span { color: var(--muted); font-size: 2.8cqw; line-height: 1; }
+    .vpanel-label { margin: 1.3cqw 3.2cqw .8cqw; color: var(--muted); font-size: 1.6cqw; }
+    .vmap { position: relative; height: 8.6cqw; margin: 0 3.2cqw; }
+    .vmon { position: absolute; display: grid; place-items: center; border: 1.5px solid #c9d2de; border-radius: .8cqw; background: #f1f4f8; color: var(--muted); font: 600 1.9cqw/1 var(--mono); }
+    .vmon.on { border-color: var(--blue); background: rgba(29, 106, 229, .12); color: var(--blue); }
+    .vrow { display: flex; align-items: center; justify-content: space-between; gap: 1cqw; padding: 1.2cqw 3.2cqw; }
+    .vrow small { color: var(--muted); font-size: 1.7cqw; white-space: nowrap; }
+    .vchips { display: flex; flex-wrap: wrap; gap: .9cqw; padding: 0 2.6cqw; }
+    .vchips span { padding: .6cqw 1.3cqw; border: 1px solid #d9dfe7; border-radius: 1.2cqw; font-size: 1.55cqw; line-height: 1.2; white-space: nowrap; }
+    .vchips span.on { border-color: var(--blue); background: rgba(29, 106, 229, .12); color: var(--blue); font-weight: 600; }
+
     /* Notes */
     .more { padding: 88px 0; border-top: 1px solid var(--line); }
     .more-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
@@ -332,6 +366,8 @@
     <symbol id="i-chat" viewBox="0 0 20 20"><path d="M4 4.5h12v8.5H9.5L6 15.8V13H4z"/></symbol>
     <symbol id="i-record" viewBox="0 0 20 20"><circle cx="10" cy="10" r="6"/><circle cx="10" cy="10" r="2.4" fill="currentColor"/></symbol>
     <symbol id="i-close" viewBox="0 0 20 20"><path d="M6 6l8 8M14 6l-8 8"/></symbol>
+    <symbol id="i-mouse" viewBox="0 0 20 20"><rect x="5.5" y="2.8" width="9" height="14.4" rx="4.5"/><path d="M10 2.8v4.4"/></symbol>
+    <symbol id="i-more" viewBox="0 0 20 20"><circle cx="4.8" cy="10" r="1.1" fill="currentColor"/><circle cx="10" cy="10" r="1.1" fill="currentColor"/><circle cx="15.2" cy="10" r="1.1" fill="currentColor"/></symbol>
     <symbol id="i-gear" viewBox="0 0 20 20"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.8v2M10 15.2v2M2.8 10h2M15.2 10h2M4.9 4.9l1.4 1.4M13.7 13.7l1.4 1.4M4.9 15.1l1.4-1.4M13.7 6.3l1.4-1.4"/></symbol>
     <symbol id="i-windows" viewBox="0 0 20 20"><path d="M3 4.5l6-.9v5.9H3zM10.5 3.4L17 2.5v7h-6.5zM3 10.5h6v5.9l-6-.9zM10.5 10.5H17v7l-6.5-.9z" fill="currentColor" stroke="none"/></symbol>
     <symbol id="i-apple" viewBox="0 0 20 20"><path d="M13.6 10.6c0-1.9 1.6-2.8 1.6-2.9-.9-1.3-2.2-1.4-2.7-1.4-1.1-.1-2.2.7-2.8.7-.6 0-1.5-.7-2.4-.6-1.2 0-2.4.7-3 1.8-1.3 2.3-.3 5.6.9 7.4.6.9 1.3 1.9 2.3 1.8.9 0 1.3-.6 2.4-.6s1.4.6 2.4.6 1.6-.9 2.2-1.8c.7-1 1-2 1-2.1 0 0-1.9-.7-1.9-2.9zM11.9 5c.5-.6.8-1.4.7-2.2-.7 0-1.6.5-2.1 1.1-.5.5-.9 1.4-.8 2.1.8.1 1.6-.4 2.2-1z" fill="currentColor" stroke="none"/></symbol>
@@ -356,6 +392,7 @@
         <a href="#displays">多显示器</a>
         <a href="#scale">系统缩放</a>
         <a href="#home">主页</a>
+        <a href="#android">安卓</a>
         <a href="#notes">须知</a>
         <a class="nav-download" href="#download">下载</a>
       </div>
@@ -368,7 +405,7 @@
         <div class="hero-copy">
           <p class="eyebrow">RustDesk · pride7 edition</p>
           <h1 class="hero-title">让 RustDesk<br>用起来更顺手</h1>
-          <p>基于开源远程桌面 RustDesk 修改的个人版本：重新设计了会话工具栏、标签页和主页，补上了多显示器与 Windows 高分屏缩放的几处细节。和官方 RustDesk 互相连接，不用更换服务器。</p>
+          <p>基于开源远程桌面 RustDesk 修改的个人版本：重新设计了会话工具栏、标签页和主页，补上了多显示器与 Windows 高分屏缩放的几处细节。和官方 RustDesk 互相连接，不用更换服务器。另有安卓版，可以用手机控制电脑。</p>
           <div class="actions">
             <a class="button button-primary" href="#download">下载 pride7 版 <span aria-hidden="true">↓</span></a>
             <a class="button button-ghost" href="#features">看看改了什么 <span aria-hidden="true">↓</span></a>
@@ -683,6 +720,82 @@
       </div>
     </section>
 
+    <section class="story" id="android">
+      <div class="wrap story-grid reverse">
+        <div class="showcase">
+          <div class="stage" role="img" aria-label="安卓版示意：横屏会话的右侧是一条带文字标签的深色竖向工具栏；点“显示”后，右侧滑出显示设置面板">
+            <span class="stage-label">会话中</span>
+            <div class="phone">
+              <div class="phone-screen">
+                <div class="pwin pwin-a">
+                  <div class="rwin-top"><span>季度报表.xlsx</span><span><i>–</i><i>□</i><i>×</i></span></div>
+                  <div class="rwin-body">
+                    <div class="line" style="width: 46%"></div><div class="line" style="width: 82%"></div><div class="line" style="width: 64%"></div>
+                    <div class="chart"><i style="height: 40%"></i><i style="height: 62%"></i><i style="height: 55%"></i><i style="height: 78%"></i><i style="height: 48%"></i><i style="height: 90%"></i><i style="height: 70%"></i><i style="height: 84%"></i></div>
+                  </div>
+                </div>
+                <div class="pwin pwin-b">
+                  <div class="rwin-top"><span>文件资源管理器</span><span><i>×</i></span></div>
+                  <div class="rwin-body"><div class="line" style="width: 70%"></div><div class="line" style="width: 55%"></div><div class="line" style="width: 80%"></div><div class="line" style="width: 40%"></div></div>
+                </div>
+                <div class="taskbar"><i></i><i></i><i></i><i></i><i></i></div>
+                <div class="vbar">
+                  <span><svg class="ico"><use href="#i-display"/></svg>显示</span>
+                  <span><svg class="ico"><use href="#i-keyboard"/></svg>键盘</span>
+                  <span><svg class="ico"><use href="#i-mouse"/></svg>鼠标模式</span>
+                  <span><svg class="ico"><use href="#i-chat"/></svg>聊天消息</span>
+                  <span><svg class="ico"><use href="#i-more"/></svg>更多</span>
+                  <span class="danger"><svg class="ico"><use href="#i-close"/></svg>断开连接</span>
+                  <i class="vbar-sep"></i>
+                  <i class="vbar-fold">›</i>
+                </div>
+              </div>
+            </div>
+            <span class="stage-label">点“显示”后</span>
+            <div class="phone">
+              <div class="phone-screen">
+                <div class="pwin pwin-a">
+                  <div class="rwin-top"><span>季度报表.xlsx</span><span><i>–</i><i>□</i><i>×</i></span></div>
+                  <div class="rwin-body">
+                    <div class="line" style="width: 46%"></div><div class="line" style="width: 82%"></div><div class="line" style="width: 64%"></div>
+                    <div class="chart"><i style="height: 40%"></i><i style="height: 62%"></i><i style="height: 55%"></i><i style="height: 78%"></i><i style="height: 48%"></i><i style="height: 90%"></i><i style="height: 70%"></i><i style="height: 84%"></i></div>
+                  </div>
+                </div>
+                <div class="taskbar"><i></i><i></i><i></i><i></i><i></i></div>
+                <div class="phone-dim"></div>
+                <div class="vpanel">
+                  <div class="vpanel-head"><b>显示设置</b><span>×</span></div>
+                  <p class="vpanel-label">切换显示器</p>
+                  <div class="vmap">
+                    <span class="vmon on" style="left: 6%; top: 8%; width: 48%; height: 84%">1</span>
+                    <span class="vmon" style="left: 56%; top: 20%; width: 38%; height: 60%">2</span>
+                  </div>
+                  <div class="vrow"><span>连接时打开</span><small>上次使用的显示器 ⌄</small></div>
+                  <div class="vrow"><span>远程系统缩放</span><small>150% ⌄</small></div>
+                  <p class="vpanel-label">显示</p>
+                  <div class="vchips"><span>原始尺寸</span><span class="on">适应窗口</span><span>自定义缩放</span></div>
+                  <p class="vpanel-label">画质</p>
+                  <div class="vchips"><span>画质最优化</span><span class="on">平衡</span><span>速度最优化</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="story-copy">
+          <p class="eyebrow">Android · 手机控制端</p>
+          <h2>用手机控制电脑，按钮都在右手边。</h2>
+          <p>安卓版只用来控制别的设备：没有“共享屏幕”页，手机不会被别人连上。会话中的按钮收进右侧一条深色竖向工具栏，每个按钮都带文字，横屏时拇指就能够到。</p>
+          <ul class="story-points">
+            <li>点“显示”从右侧滑出面板：显示器地图点一下就切换；“连接时打开”和“远程系统缩放”与电脑版一样，按设备保存。</li>
+            <li>显示方式和画质直接点选，当前选项用蓝色标出。</li>
+            <li>工具栏可以收起成屏幕边上的小把手；弹出输入法时自动让开。</li>
+            <li>可以和官方 RustDesk 同时安装，互不影响。</li>
+            <li class="limit">目前只有 64 位 ARM 版本（近几年的安卓手机基本都是），暂时没有 iOS 版。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
     <section class="more" id="notes">
       <div class="wrap">
         <div class="intro-head">
@@ -694,7 +807,7 @@
         </div>
         <div class="more-grid">
           <article class="more-item"><span class="feature-icon" aria-hidden="true"><svg class="ico"><use href="#i-link"/></svg></span><h3>与官方版互通</h3><p>可以连接安装官方 RustDesk 的设备，对方也能连你。界面上的改动只需控制端安装本版本；“远程系统缩放”需要被控端也安装。</p></article>
-          <article class="more-item"><span class="feature-icon" aria-hidden="true"><svg class="ico"><use href="#i-server"/></svg></span><h3>服务器</h3><p>默认使用 RustDesk 的公共服务器。官方现在要求控制端先登录：在“设置 → 账户 → 登录”用 Google 或 GitHub 账号免费登录，被控端暂时不需要。也可以在“设置 → 网络”里填写自建的服务器。</p></article>
+          <article class="more-item"><span class="feature-icon" aria-hidden="true"><svg class="ico"><use href="#i-server"/></svg></span><h3>服务器</h3><p>默认使用 RustDesk 的公共服务器。官方现在要求控制端（电脑或手机）先登录：在“设置 → 账户 → 登录”用 Google 或 GitHub 账号免费登录，被控端暂时不需要。也可以在“设置 → 网络”里填写自建的服务器。</p></article>
           <article class="more-item"><span class="feature-icon" aria-hidden="true"><svg class="ico"><use href="#i-shield"/></svg></span><h3>更新方式</h3><p>本版本不检查官方更新，不会被官方版本自动覆盖。有新版本时，回到本页下载并覆盖安装即可。</p></article>
           <article class="more-item"><span class="feature-icon" aria-hidden="true"><svg class="ico"><use href="#i-code"/></svg></span><h3>开源与声明</h3><p>基于 RustDesk 源代码修改，按 AGPL-3.0 开源，完整源代码在 GitHub。本版本的问题请不要反馈给 RustDesk 官方。</p></article>
         </div>
@@ -706,13 +819,13 @@
         <div class="download-card">
           <p class="eyebrow">Download</p>
           <h2>下载 RustDesk pride7 版。</h2>
-          <p>安装包通过 GitHub Releases 发布，免费使用。目前提供 Windows（64 位）和 Apple 芯片 Mac 两个版本。</p>
-          <div class="platforms" aria-label="可用平台"><span data-os="Windows">Windows · x64</span><span data-os="macOS">macOS · Apple 芯片</span></div>
+          <p>安装包通过 GitHub Releases 发布，免费使用。目前提供 Windows（64 位）、Apple 芯片 Mac 和安卓手机三个版本。</p>
+          <div class="platforms" aria-label="可用平台"><span data-os="Windows">Windows · x64</span><span data-os="macOS">macOS · Apple 芯片</span><span data-os="Android">Android · 控制端</span></div>
           <div class="actions">
             <a class="button button-primary" id="download-latest" href="https://github.com/pride7/rustdesk/releases/latest" target="_blank" rel="noopener">下载最新版本 <span aria-hidden="true">↗</span></a>
             <a class="button button-ghost" href="https://github.com/pride7/rustdesk/tree/pride7" target="_blank" rel="noopener">查看源代码 <span aria-hidden="true">↗</span></a>
           </div>
-          <p class="download-note">安装包没有商业代码签名。Windows 弹出“Windows 已保护你的电脑”时，点“更多信息 → 仍要运行”；macOS 首次打开被拦截时，到“系统设置 → 隐私与安全性”点“仍要打开”。在 Mac 上被远程控制前，还需要在同一页面为 RustDesk 打开“屏幕录制”和“辅助功能”权限。</p>
+          <p class="download-note">安装包没有商业代码签名。Windows 弹出“Windows 已保护你的电脑”时，点“更多信息 → 仍要运行”；macOS 首次打开被拦截时，到“系统设置 → 隐私与安全性”点“仍要打开”。在 Mac 上被远程控制前，还需要在同一页面为 RustDesk 打开“屏幕录制”和“辅助功能”权限。安卓版在手机浏览器里下载 .apk 后直接打开安装，提示禁止安装未知应用时，按提示允许即可。</p>
         </div>
       </div>
     </section>
@@ -735,10 +848,10 @@
   <script>
     (() => {
       const ua = navigator.userAgent;
-      const os = /Android|iPhone|iPad|iPod/i.test(ua) ? '' : /Mac/i.test(ua) ? 'macOS' : /Win/i.test(ua) ? 'Windows' : '';
+      const os = /Android/i.test(ua) ? 'Android' : /iPhone|iPad|iPod/i.test(ua) ? '' : /Mac/i.test(ua) ? 'macOS' : /Win/i.test(ua) ? 'Windows' : '';
       if (os) {
         document.querySelectorAll(`.platforms [data-os="${os}"]`).forEach(el => el.classList.add('is-current'));
-        document.getElementById('download-latest').firstChild.textContent = `下载 ${os} 版 `;
+        document.getElementById('download-latest').firstChild.textContent = os === 'Android' ? '下载安卓版 ' : `下载 ${os} 版 `;
       }
 
       if (!('IntersectionObserver' in window)) return;
