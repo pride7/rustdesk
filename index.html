@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="RustDesk pride7 版：基于开源远程桌面 RustDesk 修改的非官方版本，重新设计了会话工具栏、标签页与主页，并改进了多显示器与 Windows 系统缩放的使用体验；另有用手机控制电脑的安卓版。">
+  <meta name="description" content="RustDesk pride7 版：基于开源远程桌面 RustDesk 修改的非官方版本，重新设计了会话工具栏、标签页与主页，并改进了多显示器与 Windows 系统缩放的使用体验；另有用手机控制电脑的安卓和 iOS 版。">
   <meta name="theme-color" content="#0c1524">
   <meta property="og:type" content="website">
   <meta property="og:title" content="RustDesk · pride7 版 —— 更顺手的远程桌面">
-  <meta property="og:description" content="基于开源远程桌面 RustDesk 修改的非官方版本：新的会话工具栏与标签页、多显示器改进、远程系统缩放、安卓控制端，可与官方 RustDesk 互相连接。">
+  <meta property="og:description" content="基于开源远程桌面 RustDesk 修改的非官方版本：新的会话工具栏与标签页、多显示器改进、远程系统缩放、安卓与 iOS 控制端，可与官方 RustDesk 互相连接。">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:url" content="https://pride7.github.io/rustdesk/">
   <meta property="og:image" content="https://pride7.github.io/rustdesk/icon.png">
@@ -392,7 +392,7 @@
         <a href="#displays">多显示器</a>
         <a href="#scale">系统缩放</a>
         <a href="#home">主页</a>
-        <a href="#android">安卓</a>
+        <a href="#android">手机</a>
         <a href="#notes">须知</a>
         <a class="nav-download" href="#download">下载</a>
       </div>
@@ -405,7 +405,7 @@
         <div class="hero-copy">
           <p class="eyebrow">RustDesk · pride7 edition</p>
           <h1 class="hero-title">让 RustDesk<br>用起来更顺手</h1>
-          <p>基于开源远程桌面 RustDesk 修改的个人版本：重新设计了会话工具栏、标签页和主页，补上了多显示器与 Windows 高分屏缩放的几处细节。和官方 RustDesk 互相连接，不用更换服务器。另有安卓版，可以用手机控制电脑。</p>
+          <p>基于开源远程桌面 RustDesk 修改的个人版本：重新设计了会话工具栏、标签页和主页，补上了多显示器与 Windows 高分屏缩放的几处细节。和官方 RustDesk 互相连接，不用更换服务器。另有安卓和 iOS 版，可以用手机控制电脑。</p>
           <div class="actions">
             <a class="button button-primary" href="#download">下载 pride7 版 <span aria-hidden="true">↓</span></a>
             <a class="button button-ghost" href="#features">看看改了什么 <span aria-hidden="true">↓</span></a>
@@ -723,7 +723,7 @@
     <section class="story" id="android">
       <div class="wrap story-grid reverse">
         <div class="showcase">
-          <div class="stage" role="img" aria-label="安卓版示意：横屏会话的右侧是一条带文字标签的深色竖向工具栏；点“显示”后，右侧滑出显示设置面板">
+          <div class="stage" role="img" aria-label="手机版示意：横屏会话的右侧是一条带文字标签的深色竖向工具栏；点“显示”后，右侧滑出显示设置面板">
             <span class="stage-label">会话中</span>
             <div class="phone">
               <div class="phone-screen">
@@ -782,15 +782,16 @@
           </div>
         </div>
         <div class="story-copy">
-          <p class="eyebrow">Android · 手机控制端</p>
+          <p class="eyebrow">Android · iOS · 手机控制端</p>
           <h2>用手机控制电脑，按钮都在右手边。</h2>
-          <p>安卓版只用来控制别的设备：没有“共享屏幕”页，手机不会被别人连上。会话中的按钮收进右侧一条深色竖向工具栏，每个按钮都带文字，横屏时拇指就能够到。</p>
+          <p>手机版（安卓和 iOS）只用来控制别的设备：没有“共享屏幕”页，手机不会被别人连上。会话中的按钮收进右侧一条深色竖向工具栏，每个按钮都带文字，横屏时拇指就能够到。</p>
           <ul class="story-points">
             <li>点“显示”从右侧滑出面板：显示器地图点一下就切换；“连接时打开”和“远程系统缩放”与电脑版一样，按设备保存。</li>
             <li>显示方式和画质直接点选，当前选项用蓝色标出。</li>
             <li>工具栏可以收起成屏幕边上的小把手；弹出输入法时自动让开。</li>
             <li>可以和官方 RustDesk 同时安装，互不影响。</li>
-            <li class="limit">目前只有 64 位 ARM 版本（近几年的安卓手机基本都是），暂时没有 iOS 版。</li>
+            <li class="limit">安卓版目前只有 64 位 ARM 版本（近几年的安卓手机基本都是）。</li>
+            <li class="limit">iOS 版没有上架 App Store，要用自己的 Apple ID 签名安装（见下方下载说明），目前只在模拟器上测试过。</li>
           </ul>
         </div>
       </div>
@@ -819,13 +820,14 @@
         <div class="download-card">
           <p class="eyebrow">Download</p>
           <h2>下载 RustDesk pride7 版。</h2>
-          <p>安装包通过 GitHub Releases 发布，免费使用。目前提供 Windows（64 位）、Apple 芯片 Mac 和安卓手机三个版本。</p>
-          <div class="platforms" aria-label="可用平台"><span data-os="Windows">Windows · x64</span><span data-os="macOS">macOS · Apple 芯片</span><span data-os="Android">Android · 控制端</span></div>
+          <p>安装包通过 GitHub Releases 发布，免费使用。目前提供 Windows（64 位）、Apple 芯片 Mac、安卓手机和 iPhone / iPad 四个版本。</p>
+          <div class="platforms" aria-label="可用平台"><span data-os="Windows">Windows · x64</span><span data-os="macOS">macOS · Apple 芯片</span><span data-os="Android">Android · 控制端</span><span data-os="iOS">iOS · 自行签名</span></div>
           <div class="actions">
             <a class="button button-primary" id="download-latest" href="https://github.com/pride7/rustdesk/releases/latest" target="_blank" rel="noopener">下载最新版本 <span aria-hidden="true">↗</span></a>
             <a class="button button-ghost" href="https://github.com/pride7/rustdesk/tree/pride7" target="_blank" rel="noopener">查看源代码 <span aria-hidden="true">↗</span></a>
           </div>
           <p class="download-note">安装包没有商业代码签名。Windows 弹出“Windows 已保护你的电脑”时，点“更多信息 → 仍要运行”；macOS 首次打开被拦截时，到“系统设置 → 隐私与安全性”点“仍要打开”。在 Mac 上被远程控制前，还需要在同一页面为 RustDesk 打开“屏幕录制”和“辅助功能”权限。安卓版在手机浏览器里下载 .apk 后直接打开安装，提示禁止安装未知应用时，按提示允许即可。</p>
+          <p class="download-note">iPhone / iPad 版（.ipa，iOS 15 及以上）没有签名：在电脑上用 Sideloadly 等工具登录自己的 Apple ID，把它装到手机上。首次打开前，到“设置 → 通用 → VPN 与设备管理”信任自己的 Apple ID；iOS 16 及以上还要在“设置 → 隐私与安全性”里打开“开发者模式”。用免费 Apple ID 安装的 App 每 7 天要重新签名一次。</p>
         </div>
       </div>
     </section>
@@ -848,7 +850,7 @@
   <script>
     (() => {
       const ua = navigator.userAgent;
-      const os = /Android/i.test(ua) ? 'Android' : /iPhone|iPad|iPod/i.test(ua) ? '' : /Mac/i.test(ua) ? 'macOS' : /Win/i.test(ua) ? 'Windows' : '';
+      const os = /Android/i.test(ua) ? 'Android' : /iPhone|iPad|iPod/i.test(ua) ? 'iOS' : /Mac/i.test(ua) ? 'macOS' : /Win/i.test(ua) ? 'Windows' : '';
       if (os) {
         document.querySelectorAll(`.platforms [data-os="${os}"]`).forEach(el => el.classList.add('is-current'));
         document.getElementById('download-latest').firstChild.textContent = os === 'Android' ? '下载安卓版 ' : `下载 ${os} 版 `;
