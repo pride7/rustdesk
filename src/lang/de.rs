@@ -839,5 +839,6 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Open on connect", "Beim Verbinden öffnen"),
         ("Primary display", "Hauptbildschirm"),
         ("Last used display", "Zuletzt verwendeter Bildschirm"),
+        ("Default FPS", "Standard-fps"),
     ].iter().cloned().collect();
 }

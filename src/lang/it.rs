@@ -839,5 +839,6 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Open on connect", ""),
         ("Primary display", ""),
         ("Last used display", ""),
+        ("Default FPS", ""),
    ].iter().cloned().collect();
 }
