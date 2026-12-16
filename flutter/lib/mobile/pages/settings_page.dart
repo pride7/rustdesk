@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_hbb/common/widgets/pride7_update.dart';
 import 'package:flutter_hbb/common/widgets/setting_widgets.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_setting_page.dart';
 import 'package:get/get.dart';
@@ -1072,6 +1073,11 @@ class _SettingsState extends State<SettingsPage> with WidgetsBindingObserver {
                       )),
                 ),
                 leading: Icon(Icons.info)),
+            SettingsTile(
+                onPressed: (context) => checkPride7Update(gFFI.dialogManager),
+                title: Text(translate('Check for updates')),
+                value: Text(kPride7Release),
+                leading: Icon(Icons.system_update_outlined)),
             SettingsTile(
                 title: Text(translate("Build Date")),
                 value: Padding(

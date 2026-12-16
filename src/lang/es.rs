@@ -851,5 +851,10 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Turn on privacy mode on connect", "Activar el modo privado al conectar"),
         ("Restore virtual displays on connect", "Restaurar las pantallas virtuales al conectar"),
         ("Hide all windows (boss key)", "Ocultar todas las ventanas (tecla del jefe)"),
+        ("Check for updates", "Buscar actualizaciones"),
+        ("Checking for updates...", "Buscando actualizaciones…"),
+        ("Failed to check for updates", "No se pudieron buscar actualizaciones"),
+        ("New version available", "Nueva versión disponible"),
+        ("You are using the latest version", "Ya tienes la última versión"),
     ].iter().cloned().collect();
 }
