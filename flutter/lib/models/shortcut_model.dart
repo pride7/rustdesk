@@ -18,6 +18,7 @@ import '../desktop/widgets/tabbar_widget.dart' show DesktopTabController;
 import '../models/model.dart';
 import '../models/platform_model.dart';
 import '../models/state_model.dart';
+import '../utils/hide_all_windows.dart';
 
 typedef ShortcutCallback = FutureOr<void> Function();
 
@@ -239,6 +240,7 @@ class ShortcutModel {
         if (!isDesktop) ...[
           kShortcutActionSwitchDisplayAll,
           kShortcutActionToggleEnableFileCopyPaste,
+          kShortcutActionHideAllWindows,
         ],
         if (isMobile) ...[
           kShortcutActionKeyboardModeLegacy,
@@ -336,6 +338,9 @@ void registerSessionShortcutActions(
     ffi.shortcutModel.register(kShortcutActionToggleFullscreen, () {
       stateGlobal.setFullscreen(!stateGlobal.fullscreen.value);
     });
+  }
+  if (isDesktop) {
+    ffi.shortcutModel.register(kShortcutActionHideAllWindows, hideAllWindows);
   }
 
   // Toggle Recording — desktop only here. Mobile already wires this through

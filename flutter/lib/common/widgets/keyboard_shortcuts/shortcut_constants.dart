@@ -17,6 +17,8 @@ const kShortcutActionRestartRemote = 'restart_remote';
 const kShortcutActionResetCanvas = 'reset_canvas';
 const kShortcutActionSwitchTabNext = 'switch_tab_next';
 const kShortcutActionSwitchTabPrev = 'switch_tab_prev';
+// Not in upstream RustDesk: the boss key, see utils/hide_all_windows.dart.
+const kShortcutActionHideAllWindows = 'hide_all_windows';
 
 /// Actions that move keyboard focus to another session or a dialog. They run when the
 /// key that fired them is released, not when it is pressed, so the matcher
