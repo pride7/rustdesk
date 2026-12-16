@@ -500,7 +500,12 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
         }
         final canInput = !(ffiModel.viewOnly || !ffiModel.keyboard);
         void afterPanel(_) => _disableAndroidSoftKeyboard();
-        return SideToolbar(items: [
+        return SideToolbar(
+            header: ConnectionStatusButton(
+                ffi: gFFI,
+                onTap: () => showConnectionPanel(context, gFFI)
+                    .then(afterPanel)),
+            items: [
           if (bind.mainGetBuildinOption(
                   key: kOptionHideToolbarDisplaySettings) !=
               'Y')

@@ -20,6 +20,8 @@ class _BarStyle {
   static const Color foreground = Color(0xFFE6E8EB);
   static const Color muted = Color(0xFF9BA2AD);
   static const Color danger = Color(0xFFFF6B6B);
+  static const Color good = Color(0xFF2FBF71);
+  static const Color fair = Color(0xFFF5A524);
 }
 
 class SideToolbarItem {
@@ -33,7 +35,9 @@ class SideToolbarItem {
 
 class SideToolbar extends StatefulWidget {
   final List<SideToolbarItem> items;
-  const SideToolbar({Key? key, required this.items}) : super(key: key);
+  final Widget? header;
+  const SideToolbar({Key? key, required this.items, this.header})
+      : super(key: key);
 
   @override
   State<SideToolbar> createState() => _SideToolbarState();
@@ -86,7 +90,15 @@ class _SideToolbarState extends State<SideToolbar> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              ...widget.items.map(_button),
+              if (widget.header != null) ...[
+                widget.header!,
+                Container(
+                    width: 36,
+                    height: 1,
+                    margin: const EdgeInsets.symmetric(vertical: 2),
+                    color: _BarStyle.border),
+              ],
+              ...widget.items.map((e) => _button(e, _itemHeight())),
               Container(
                   width: 36,
                   height: 1,
@@ -107,19 +119,29 @@ class _SideToolbarState extends State<SideToolbar> {
         ),
       );
 
-  Widget _button(SideToolbarItem item) {
+  // Buttons get shorter, down to 40, so that the bar fits a phone held
+  // sideways without scrolling.
+  double _itemHeight() {
+    final mq = MediaQuery.of(context);
+    final available = mq.size.height - mq.padding.vertical - 12;
+    final fixed = 43.0 + (widget.header != null ? 49 : 0);
+    if (widget.items.isEmpty) return 50;
+    return ((available - fixed) / widget.items.length).clamp(40.0, 50.0);
+  }
+
+  Widget _button(SideToolbarItem item, double height) {
     final color = item.danger ? _BarStyle.danger : _BarStyle.foreground;
     return InkWell(
       onTap: item.onTap,
       borderRadius: BorderRadius.circular(8),
       child: SizedBox(
         width: 60,
-        height: 50,
+        height: height,
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Icon(item.icon, size: 21, color: color),
-            const SizedBox(height: 4),
+            SizedBox(height: height < 46 ? 2 : 4),
             Text(
               item.label,
               maxLines: 1,
@@ -642,6 +664,157 @@ class _DisplayMap extends StatelessWidget {
         height: rect.height * scale,
         child: Stack(children: tiles),
       ),
+    );
+  }
+}
+
+/// The route and latency of the connection, at the top of the toolbar.
+class ConnectionStatusButton extends StatelessWidget {
+  final FFI ffi;
+  final VoidCallback onTap;
+  const ConnectionStatusButton(
+      {Key? key, required this.ffi, required this.onTap})
+      : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    final model = ffi.qualityMonitorModel;
+    return AnimatedBuilder(
+      animation: Listenable.merge([model, ffi.ffiModel]),
+      builder: (context, _) {
+        final delay = int.tryParse(model.data.delay ?? '');
+        final color = delay == null
+            ? _BarStyle.muted
+            : delay <= 100
+                ? _BarStyle.good
+                : delay <= 250
+                    ? _BarStyle.fair
+                    : _BarStyle.danger;
+        return InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(8),
+          child: SizedBox(
+            width: 60,
+            height: 44,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 6,
+                      height: 6,
+                      decoration:
+                          BoxDecoration(color: color, shape: BoxShape.circle),
+                    ),
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: Text(
+                        routeLabel(ffi) ?? '-',
+                        maxLines: 1,
+                        overflow: TextOverflow.fade,
+                        softWrap: false,
+                        style: const TextStyle(
+                            color: _BarStyle.foreground,
+                            fontSize: 10.5,
+                            height: 1.0),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  '${delay ?? '-'} ms',
+                  maxLines: 1,
+                  softWrap: false,
+                  style: const TextStyle(
+                      color: _BarStyle.muted, fontSize: 10.5, height: 1.0),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// The connection's route, latency and frame rate, and the route to use.
+Future<void> showConnectionPanel(BuildContext context, FFI ffi) {
+  return showSidePanel(context,
+      title: translate('Connection'),
+      builder: (context) => _ConnectionPanel(ffi: ffi));
+}
+
+class _ConnectionPanel extends StatefulWidget {
+  final FFI ffi;
+  const _ConnectionPanel({Key? key, required this.ffi}) : super(key: key);
+
+  @override
+  State<_ConnectionPanel> createState() => _ConnectionPanelState();
+}
+
+class _ConnectionPanelState extends State<_ConnectionPanel> {
+  List<TRadioMenu<String>> _route = [];
+
+  @override
+  void initState() {
+    super.initState();
+    toolbarRoute(widget.ffi).then((v) {
+      if (mounted) setState(() => _route = v);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final hintStyle = theme.textTheme.bodySmall?.copyWith(
+        color: theme.hintColor, fontSize: 12.5, fontWeight: FontWeight.w500);
+    final model = widget.ffi.qualityMonitorModel;
+    return AnimatedBuilder(
+      animation: Listenable.merge([model, widget.ffi.ffiModel]),
+      builder: (context, _) {
+        final data = model.data;
+        final codec = [data.codecFormat, data.chroma]
+            .where((e) => e != null && e.isNotEmpty && e != '-')
+            .join(' ');
+        Widget row(String title, String? value) => ListTile(
+              dense: true,
+              title: Text(title),
+              trailing: Text(value == null || value.isEmpty ? '-' : value,
+                  style: theme.textTheme.bodyMedium),
+            );
+        final groupValue = _route.isEmpty ? '' : _route.first.groupValue;
+        return ListView(
+          padding: const EdgeInsets.only(bottom: 16),
+          children: [
+            row(translate('Connection'), routeLabel(widget.ffi)),
+            row(translate('Latency'),
+                data.delay == null ? null : '${data.delay} ms'),
+            row(translate('FPS'), data.fps),
+            row(translate('Speed'), data.speed),
+            row(translate('Codec'), codec),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+              child: Text(translate('Route'), style: hintStyle),
+            ),
+            for (final e in _route)
+              RadioListTile<String>(
+                dense: true,
+                value: e.value,
+                groupValue: groupValue,
+                title: e.child,
+                onChanged: e.onChanged == null
+                    ? null
+                    : (v) {
+                        Navigator.of(context).pop();
+                        e.onChanged!(v);
+                      },
+              ),
+          ],
+        );
+      },
     );
   }
 }

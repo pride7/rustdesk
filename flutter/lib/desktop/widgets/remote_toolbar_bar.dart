@@ -246,8 +246,9 @@ class _QualityStatusChipState extends State<_QualityStatusChip> {
   @override
   Widget build(BuildContext context) {
     final model = widget.ffi.qualityMonitorModel;
-    return AnimatedBuilder(
-      animation: model,
+    final ffi = widget.ffi;
+    final face = AnimatedBuilder(
+      animation: Listenable.merge([model, ffi.ffiModel]),
       builder: (context, _) {
         final data = model.data;
         final delay = int.tryParse(data.delay ?? '');
@@ -265,8 +266,20 @@ class _QualityStatusChipState extends State<_QualityStatusChip> {
           '${translate('Speed')}: ${data.speed ?? '-'}',
           '${translate('Bitrate')}: ${data.targetBitrate ?? '-'}kb',
           '${translate('Codec')}: ${codec.isEmpty ? '-' : codec}',
-          translate('Show quality monitor'),
         ].join('\n');
+        final route = routeLabel(ffi);
+        final routeText = route == null
+            ? null
+            : Text(
+                route,
+                maxLines: 1,
+                softWrap: false,
+                style: const TextStyle(
+                  color: _BarStyle.foreground,
+                  fontSize: 11.5,
+                  height: 1.0,
+                ),
+              );
         final dot = Container(
           width: 7,
           height: 7,
@@ -299,6 +312,10 @@ class _QualityStatusChipState extends State<_QualityStatusChip> {
                 children: [
                   dot,
                   const SizedBox(width: 6),
+                  if (routeText != null) ...[
+                    routeText,
+                    const SizedBox(width: 6),
+                  ],
                   delayText,
                   const SizedBox(width: 6),
                   fpsText,
@@ -309,12 +326,16 @@ class _QualityStatusChipState extends State<_QualityStatusChip> {
                 children: [
                   dot,
                   const SizedBox(height: 5),
+                  if (routeText != null) ...[
+                    routeText,
+                    const SizedBox(height: 4),
+                  ],
                   delayText,
                   const SizedBox(height: 4),
                   fpsText,
                 ],
               );
-        final face = Tooltip(
+        return Tooltip(
           message: tooltip,
           child: Container(
             padding: widget.isHorizontal
@@ -327,16 +348,45 @@ class _QualityStatusChipState extends State<_QualityStatusChip> {
             child: content,
           ),
         );
-        return MenuBar(children: [
-          MenuItemButton(
-            style: _BarStyle.buttonStyle,
-            onHover: (value) => setState(() => hover = value),
-            onPressed: _toggleQualityMonitor,
-            child: face,
-          ).marginSymmetric(horizontal: 2, vertical: 3),
-        ]);
       },
     );
+    final menuChildren = <Widget>[
+      Padding(
+        padding: const EdgeInsets.fromLTRB(10, 4, 10, 2),
+        child: Text(translate('Route'),
+            style: const TextStyle(color: _BarStyle.muted, fontSize: 12)),
+      ),
+      futureBuilder(
+          future: toolbarRoute(ffi),
+          hasData: (data) => Column(
+              children: (data as List<TRadioMenu<String>>)
+                  .map((e) => RdoMenuButton<String>(
+                      value: e.value,
+                      groupValue: e.groupValue,
+                      onChanged: e.onChanged,
+                      child: e.child,
+                      ffi: ffi))
+                  .toList())),
+      const Divider(),
+      AnimatedBuilder(
+          animation: model,
+          builder: (context, _) => CkbMenuButton(
+              value: model.show,
+              onChanged: (_) => _toggleQualityMonitor(),
+              child: Text(translate('Show quality monitor')),
+              ffi: ffi)),
+    ];
+    return MenuBar(children: [
+      SubmenuButton(
+        menuStyle: _ToolbarTheme.defaultMenuStyle(context),
+        style: _BarStyle.buttonStyle,
+        onHover: (value) => setState(() => hover = value),
+        menuChildren: menuChildren
+            .map((e) => _buildPointerTrackWidget(e, ffi))
+            .toList(),
+        child: face,
+      ).marginSymmetric(horizontal: 2, vertical: 3),
+    ]);
   }
 }
 
