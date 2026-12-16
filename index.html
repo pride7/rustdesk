@@ -260,11 +260,11 @@
     .vpanel-head { display: flex; align-items: center; justify-content: space-between; padding: .6cqw 2.6cqw .4cqw 3.2cqw; }
     .vpanel-head b { font-size: 2.3cqw; }
     .vpanel-head span { color: var(--muted); font-size: 2.8cqw; line-height: 1; }
-    .vpanel-label { margin: 1.3cqw 3.2cqw .8cqw; color: var(--muted); font-size: 1.6cqw; }
-    .vmap { position: relative; height: 8.6cqw; margin: 0 3.2cqw; }
+    .vpanel-label { margin: .9cqw 3.2cqw .6cqw; color: var(--muted); font-size: 1.6cqw; }
+    .vmap { position: relative; height: 7.8cqw; margin: 0 3.2cqw; }
     .vmon { position: absolute; display: grid; place-items: center; border: 1.5px solid #c9d2de; border-radius: .8cqw; background: #f1f4f8; color: var(--muted); font: 600 1.9cqw/1 var(--mono); }
     .vmon.on { border-color: var(--blue); background: rgba(29, 106, 229, .12); color: var(--blue); }
-    .vrow { display: flex; align-items: center; justify-content: space-between; gap: 1cqw; padding: 1.2cqw 3.2cqw; }
+    .vrow { display: flex; align-items: center; justify-content: space-between; gap: 1cqw; padding: .8cqw 3.2cqw; }
     .vrow small { color: var(--muted); font-size: 1.7cqw; white-space: nowrap; }
     .vchips { display: flex; flex-wrap: wrap; gap: .9cqw; padding: 0 2.6cqw; }
     .vchips span { padding: .6cqw 1.3cqw; border: 1px solid #d9dfe7; border-radius: 1.2cqw; font-size: 1.55cqw; line-height: 1.2; white-space: nowrap; }
@@ -526,6 +526,7 @@
           <ul class="story-points">
             <li>左侧的状态小标显示延迟和帧率，圆点按延迟变绿、黄、红；鼠标悬停可看速度、码率和编码格式，点一下打开质量监测。</li>
             <li>多显示器的设备直接在工具栏上列出屏幕编号，点编号就能切换。</li>
+            <li>“画质”菜单里直接选 30、60、90 或 120 帧，和画质档位分开设置，按设备保存；经公共服务器中继时最高 30 帧。</li>
             <li>窗口太窄放不下文字时，按钮只留图标，鼠标悬停仍有提示。</li>
             <li>标签栏里当前会话是一张圆角卡片，其余标签以细线分隔。</li>
           </ul>
@@ -776,6 +777,8 @@
                   <div class="vchips"><span>原始尺寸</span><span class="on">适应窗口</span><span>自定义缩放</span></div>
                   <p class="vpanel-label">画质</p>
                   <div class="vchips"><span>画质最优化</span><span class="on">平衡</span><span>速度最优化</span></div>
+                  <p class="vpanel-label">帧率</p>
+                  <div class="vchips"><span>30 FPS</span><span class="on">60 FPS</span><span>90 FPS</span><span>120 FPS</span></div>
                 </div>
               </div>
             </div>
@@ -787,7 +790,7 @@
           <p>手机版（安卓和 iOS）只用来控制别的设备：没有“共享屏幕”页，手机不会被别人连上。会话中的按钮收进右侧一条深色竖向工具栏，每个按钮都带文字，横屏时拇指就能够到。</p>
           <ul class="story-points">
             <li>点“显示”从右侧滑出面板：显示器地图点一下就切换；“连接时打开”和“远程系统缩放”与电脑版一样，按设备保存。</li>
-            <li>显示方式和画质直接点选，当前选项用蓝色标出。</li>
+            <li>显示方式、画质和帧率直接点选，当前选项用蓝色标出。</li>
             <li>工具栏可以收起成屏幕边上的小把手；弹出输入法时自动让开。</li>
             <li>可以和官方 RustDesk 同时安装，互不影响。</li>
             <li class="limit">安卓版目前只有 64 位 ARM 版本（近几年的安卓手机基本都是）。</li>
