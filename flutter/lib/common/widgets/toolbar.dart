@@ -889,6 +889,36 @@ Future<List<TRadioMenu<String>>> toolbarImageQuality(
   ], ownedActionIds: _kToolbarImageQualityActionIds);
 }
 
+Future<List<TRadioMenu<String>>> toolbarFps(
+    BuildContext context, String id, FFI ffi) async {
+  if (versionCmp(ffi.ffiModel.pi.version, '1.2.0') < 0) return [];
+  bool? direct;
+  try {
+    direct =
+        ConnectionTypeState.find(id).direct.value == ConnectionType.strDirect;
+  } catch (_) {}
+  // Same limit as the login option message: 30 on a public-server relay.
+  final limited = await bind.mainIsUsingPublicServer() && direct != true;
+  final option =
+      await bind.sessionGetOption(sessionId: ffi.sessionId, arg: 'custom-fps');
+  var fps = double.tryParse(option ?? '')?.round() ?? kDefaultFps.round();
+  if (limited && fps > 30) fps = 30;
+  onChanged(String? value) async {
+    final v = int.tryParse(value ?? '');
+    if (v == null) return;
+    await bind.sessionSetCustomFps(sessionId: ffi.sessionId, fps: v);
+  }
+
+  return [
+    for (final v in const [30, 60, 90, 120])
+      TRadioMenu<String>(
+          child: Text('$v FPS'),
+          value: '$v',
+          groupValue: '$fps',
+          onChanged: limited && v > 30 ? null : onChanged),
+  ];
+}
+
 Future<List<TRadioMenu<String>>> toolbarCodec(
     BuildContext context, String id, FFI ffi) async {
   final sessionId = ffi.sessionId;

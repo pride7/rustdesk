@@ -3398,15 +3398,16 @@ impl LoginConfigHandler {
                 quality
             };
             msg.custom_image_quality = quality << 8;
-            #[cfg(feature = "flutter")]
-            if let Some(custom_fps) = self.options.get("custom-fps") {
-                let mut custom_fps = custom_fps.parse().unwrap_or(30);
-                if !allow_more && custom_fps > 30 {
-                    custom_fps = 30;
-                }
-                msg.custom_fps = custom_fps;
-                *self.custom_fps.lock().unwrap() = Some(custom_fps as _);
+        }
+        #[cfg(feature = "flutter")]
+        if let Some(custom_fps) = self.options.get("custom-fps") {
+            let allow_more = !crate::using_public_server() || self.direct == Some(true);
+            let mut custom_fps = custom_fps.parse().unwrap_or(30);
+            if !allow_more && custom_fps > 30 {
+                custom_fps = 30;
             }
+            msg.custom_fps = custom_fps;
+            *self.custom_fps.lock().unwrap() = Some(custom_fps as _);
         }
         let view_only = self.get_toggle_option("view-only");
         if view_only {
@@ -5826,6 +5827,23 @@ mod auto_login_tests {
 
         assert!(hidden.is_empty());
         assert_eq!(visible, "saved");
+    }
+}
+
+#[cfg(all(test, feature = "flutter"))]
+mod custom_fps_tests {
+    use super::*;
+
+    #[test]
+    fn saved_fps_is_sent_with_a_preset_image_quality() {
+        let mut login = LoginConfigHandler::default();
+        login.direct = Some(true);
+        login.config.image_quality = "balanced".to_owned();
+        login.config.options.insert("custom-fps".into(), "60".into());
+
+        let msg = login.get_option_message(true).unwrap();
+
+        assert_eq!(msg.custom_fps, 60);
     }
 }
 
