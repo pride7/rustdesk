@@ -26,6 +26,7 @@ import '../../utils/image.dart';
 import '../widgets/dialog.dart';
 import '../widgets/custom_scale_widget.dart';
 import '../widgets/draft_input.dart';
+import '../widgets/touch_feedback.dart';
 import '../widgets/side_toolbar.dart';
 
 final initText = '1' * 1024;
@@ -823,7 +824,7 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
   // The cursor and the touch-mode virtual mouse stay above the bar, as they were inside the canvas
   // stack. The mouse-mode virtual mouse stays inside the region: see getBodyForMobile.
   Widget withKeyHelpTools(Widget body) => Stack(children: [
-        Positioned.fill(child: body),
+        Positioned.fill(child: TouchFeedback(ffi: gFFI, child: body)),
         Obx(() {
           final chatKeyboardRequested =
               gFFI.chatModel.softKeyboardRequested.value;
