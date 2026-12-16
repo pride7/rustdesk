@@ -848,5 +848,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Draft", "초안"),
         ("draft_input_tip", "휴대폰 키보드로 입력한 뒤 한 번에 보내기"),
         ("Send and press Enter", "보내고 Enter"),
+        ("Turn on privacy mode on connect", "연결 시 개인정보 보호 모드 켜기"),
+        ("Restore virtual displays on connect", "연결 시 가상 디스플레이 복원"),
     ].iter().cloned().collect();
 }

@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common/widgets/audio_input.dart';
+import 'package:flutter_hbb/common/widgets/connect_restore.dart';
 import 'package:flutter_hbb/common/widgets/dialog.dart';
 import 'package:flutter_hbb/common/widgets/keyboard_shortcuts/display.dart';
 import 'package:flutter_hbb/common/widgets/toolbar.dart';
@@ -1485,7 +1486,11 @@ class _DisplayMenuState extends State<_DisplayMenu> {
         if (showVirtualDisplayMenu(ffi) && ffi.connType == ConnType.defaultConn)
           _SubmenuButton(
             ffi: widget.ffi,
-            menuChildren: getVirtualDisplayMenuChildren(ffi, id, null),
+            menuChildren: [
+              ...getVirtualDisplayMenuChildren(ffi, id, null),
+              Divider(),
+              _ckb(toolbarRestoreVirtualDisplays(ffi, id)),
+            ],
             child: Text(translate("Virtual display")),
           ),
         if (ffi.connType == ConnType.defaultConn) cursorToggles(),
@@ -1499,25 +1504,28 @@ class _DisplayMenuState extends State<_DisplayMenu> {
           (ffiModel.keyboard || privacyModeState.isNotEmpty)) {
         final privacyModeList =
             toolbarPrivacyMode(privacyModeState, context, id, ffi);
+        final autoPrivacy = toolbarAutoPrivacyMode(ffi, id);
         if (privacyModeList.length == 1) {
           menuChildren.add(CkbMenuButton(
               value: privacyModeList[0].value,
               onChanged: privacyModeList[0].onChanged,
               child: privacyModeList[0].child,
               ffi: ffi));
+          if (autoPrivacy != null) menuChildren.add(_ckb(autoPrivacy));
         } else if (privacyModeList.length > 1) {
           menuChildren.addAll([
             Divider(),
             _SubmenuButton(
                 ffi: widget.ffi,
                 child: Text(translate('Privacy mode')),
-                menuChildren: privacyModeList
-                    .map((e) => CkbMenuButton(
-                        value: e.value,
-                        onChanged: e.onChanged,
-                        child: e.child,
-                        ffi: ffi))
-                    .toList()),
+                menuChildren: [
+                  ...privacyModeList.map((e) => CkbMenuButton(
+                      value: e.value,
+                      onChanged: e.onChanged,
+                      child: e.child,
+                      ffi: ffi)),
+                  if (autoPrivacy != null) ...[Divider(), _ckb(autoPrivacy)],
+                ]),
           ]);
         }
       }
@@ -1534,6 +1542,9 @@ class _DisplayMenuState extends State<_DisplayMenu> {
       menuChildrenGetter: menuChildrenGetter,
     );
   }
+
+  Widget _ckb(TToggleMenu t) => CkbMenuButton(
+      value: t.value, onChanged: t.onChanged, child: t.child, ffi: ffi);
 
   viewStyle({required RxInt customPercent}) {
     return futureBuilder(

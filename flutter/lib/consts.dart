@@ -292,6 +292,12 @@ const String kOptionLastDisplay = 'last-display';
 // Peer option: the Windows display scales chosen last time, as JSON
 // {"<display index>": <percent>}, applied again on the next connection.
 const String kOptionDisplayScales = 'display-scales';
+// Peer options: the privacy mode turned on when a session starts ('' for
+// none), whether to plug the virtual displays in again, and which ones
+// ("rustdesk:1,2" or "amyuni:<count>").
+const String kOptionAutoPrivacyMode = 'auto-privacy-mode';
+const String kOptionRestoreVirtualDisplays = 'restore-virtual-displays';
+const String kOptionLastVirtualDisplays = 'last-virtual-displays';
 const String kKeyReverseMouseWheel = "reverse_mouse_wheel";
 
 const String kMsgboxTextWaitingForImage = 'Connected, waiting for image...';
