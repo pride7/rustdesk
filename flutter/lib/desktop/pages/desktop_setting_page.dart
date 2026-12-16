@@ -2070,6 +2070,7 @@ class _DisplayState extends State<_Display> {
       viewStyle(context),
       scrollStyle(context),
       imageQuality(context),
+      fps(context),
       codec(context),
       if (isDesktop) trackpadSpeed(context),
       if (shouldShowKeyboardModeSetting()) keyboardMode(),
@@ -2181,6 +2182,26 @@ class _DisplayState extends State<_Display> {
         offstage: groupValue != kRemoteImageQualityCustom,
         child: customImageQualitySetting(),
       )
+    ]);
+  }
+
+  Widget fps(BuildContext context) {
+    const key = 'custom-fps';
+    onChanged(String value) async {
+      await bind.mainSetUserDefaultOption(key: key, value: value);
+      setState(() {});
+    }
+
+    final isOptFixed = isOptionFixed(key);
+    final groupValue =
+        '${double.tryParse(bind.mainGetUserDefaultOption(key: key))?.round() ?? kDefaultFps.round()}';
+    return _Card(title: 'Default FPS', children: [
+      for (final v in const [30, 60, 90, 120])
+        _Radio(context,
+            value: '$v',
+            groupValue: groupValue,
+            label: '$v FPS',
+            onChanged: isOptFixed ? null : onChanged),
     ]);
   }
 

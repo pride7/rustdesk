@@ -1320,6 +1320,21 @@ class __DisplayPageState extends State<_DisplayPage> {
               notCloseValue: kRemoteImageQualityCustom,
             ),
             _getPopupDialogRadioEntry(
+              title: 'Default FPS',
+              list: [
+                for (final v in const [30, 60, 90, 120])
+                  _RadioEntry('$v FPS', '$v'),
+              ],
+              getter: () =>
+                  '${double.tryParse(bind.mainGetUserDefaultOption(key: 'custom-fps'))?.round() ?? kDefaultFps.round()}',
+              asyncSetter: isOptionFixed('custom-fps')
+                  ? null
+                  : (value) async {
+                      await bind.mainSetUserDefaultOption(
+                          key: 'custom-fps', value: value);
+                    },
+            ),
+            _getPopupDialogRadioEntry(
               title: 'Default Codec',
               list: codecList,
               getter: () =>

@@ -174,7 +174,8 @@ customImageQualitySetting() {
           : (v) {
               bind.mainSetUserDefaultOption(key: fpsKey, value: v.toString());
             },
-      showFps: true,
+      // The default FPS has its own setting, independent of image quality.
+      showFps: false,
       showMoreQuality: true);
 }
 
