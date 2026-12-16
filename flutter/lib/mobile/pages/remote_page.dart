@@ -25,6 +25,7 @@ import '../../models/shortcut_model.dart';
 import '../../utils/image.dart';
 import '../widgets/dialog.dart';
 import '../widgets/custom_scale_widget.dart';
+import '../widgets/draft_input.dart';
 import '../widgets/side_toolbar.dart';
 
 final initText = '1' * 1024;
@@ -462,6 +463,33 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
     _openKeyboardUnlocked();
   }
 
+  // Not in upstream RustDesk. Asks the same as openKeyboard before showing
+  // the draft box.
+  void openDraft() {
+    final allowWaylandKeyboard =
+        mainGetPeerBoolOptionSync(widget.id, kPeerOptionAllowWaylandKeyboard);
+    if (shouldShowWaylandKeyboardPrompt(
+      connectionId: sessionId.toString(),
+      isWaylandPeer: _shouldGateKeyboardForWayland(),
+      allowWaylandKeyboardRemembered: allowWaylandKeyboard,
+    )) {
+      inputModel.keyboardInputAllowed = false;
+      showWaylandKeyboardInputWarningDialog(
+        id: widget.id,
+        connectionId: sessionId.toString(),
+        ffi: gFFI,
+        onEnable: () async => _openDraftUnlocked(),
+      );
+      return;
+    }
+    _openDraftUnlocked();
+  }
+
+  void _openDraftUnlocked() {
+    inputModel.keyboardInputAllowed = true;
+    showDraftInput(context, gFFI);
+  }
+
   void _openKeyboardUnlocked() {
     inputModel.keyboardInputAllowed = true;
     gFFI.invokeMethod("enable_soft_keyboard", true);
@@ -519,6 +547,8 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
           if (canInput)
             SideToolbarItem(
                 Icons.keyboard_outlined, translate('Keyboard'), openKeyboard),
+          if (canInput)
+            SideToolbarItem(Icons.edit_note, translate('Draft'), openDraft),
           if (canInput && ffiModel.isPeerAndroid)
             SideToolbarItem(
                 Icons.build_outlined,
