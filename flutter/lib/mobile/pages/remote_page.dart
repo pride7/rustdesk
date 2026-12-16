@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common/shared_state.dart';
+import 'package:flutter_hbb/common/widgets/connect_restore.dart';
 import 'package:flutter_hbb/common/widgets/toolbar.dart';
 import 'package:flutter_hbb/consts.dart';
 import 'package:flutter_hbb/mobile/widgets/floating_mouse.dart';
@@ -1486,6 +1487,10 @@ void showOptions(
     if (privacyModeList.length == 1) {
       displayToggles.add(privacyModeList[0]);
     }
+    final autoPrivacy = toolbarAutoPrivacyMode(gFFI, id);
+    if (privacyModeList.isNotEmpty && autoPrivacy != null) {
+      displayToggles.add(autoPrivacy);
+    }
   }
 
   dialogManager.show((setState, close, context) {
@@ -1652,6 +1657,20 @@ TTextMenu? getVirtualDisplayMenu(FFI ffi, String id) {
     onPressed: () {
       ffi.dialogManager.show((setState, close, context) {
         final children = getVirtualDisplayMenuChildren(ffi, id, close);
+        final restore = toolbarRestoreVirtualDisplays(ffi, id);
+        children.addAll([
+          const Divider(color: MyTheme.border),
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            visualDensity: VisualDensity.compact,
+            value: restore.value,
+            onChanged: (v) {
+              restore.onChanged?.call(v);
+              close();
+            },
+            title: restore.child,
+          ),
+        ]);
         return CustomAlertDialog(
           title: Text(translate('Virtual display')),
           content: Column(

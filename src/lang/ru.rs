@@ -848,5 +848,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Draft", "Черновик"),
         ("draft_input_tip", "Наберите текст на телефоне, затем отправьте"),
         ("Send and press Enter", "Отправить и нажать Enter"),
+        ("Turn on privacy mode on connect", "Включать режим конфиденциальности при подключении"),
+        ("Restore virtual displays on connect", "Восстанавливать виртуальные дисплеи при подключении"),
     ].iter().cloned().collect();
 }
