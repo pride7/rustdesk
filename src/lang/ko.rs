@@ -845,5 +845,8 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Latency", "지연 시간"),
         ("Route", "경로"),
         ("Relay only", "릴레이만"),
+        ("Draft", "초안"),
+        ("draft_input_tip", "휴대폰 키보드로 입력한 뒤 한 번에 보내기"),
+        ("Send and press Enter", "보내고 Enter"),
     ].iter().cloned().collect();
 }

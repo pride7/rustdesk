@@ -845,5 +845,8 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Latency", "延迟"),
         ("Route", "线路"),
         ("Relay only", "只走中继"),
+        ("Draft", "草稿"),
+        ("draft_input_tip", "用手机输入法打好，再一次发送"),
+        ("Send and press Enter", "发送并回车"),
     ].iter().cloned().collect();
 }
