@@ -784,6 +784,27 @@ class RustdeskImpl {
     throw UnimplementedError("sessionSetForceRelay");
   }
 
+  Future<void> sessionGetPeerWindows(
+      {required UuidValue sessionId, dynamic hint}) {
+    throw UnimplementedError("sessionGetPeerWindows");
+  }
+
+  Future<void> sessionMoveWindowToDisplay(
+      {required UuidValue sessionId,
+      required int window,
+      required int display,
+      dynamic hint}) {
+    throw UnimplementedError("sessionMoveWindowToDisplay");
+  }
+
+  Future<void> sessionSetSpeakerVolume(
+      {required UuidValue sessionId,
+      required int volume,
+      required bool muted,
+      dynamic hint}) {
+    throw UnimplementedError("sessionSetSpeakerVolume");
+  }
+
   Future<void> sessionSetSize(
       {required UuidValue sessionId,
       required int display,

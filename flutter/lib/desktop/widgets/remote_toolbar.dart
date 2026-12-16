@@ -7,6 +7,7 @@ import 'package:flutter_hbb/common/widgets/audio_input.dart';
 import 'package:flutter_hbb/common/widgets/connect_restore.dart';
 import 'package:flutter_hbb/common/widgets/dialog.dart';
 import 'package:flutter_hbb/common/widgets/keyboard_shortcuts/display.dart';
+import 'package:flutter_hbb/common/widgets/peer_extras.dart';
 import 'package:flutter_hbb/common/widgets/toolbar.dart';
 import 'package:flutter_hbb/models/chat_model.dart';
 import 'package:flutter_hbb/models/state_model.dart';
@@ -1496,6 +1497,8 @@ class _DisplayMenuState extends State<_DisplayMenu> {
         if (ffi.connType == ConnType.defaultConn) cursorToggles(),
         Divider(),
         toggles(),
+        if (ffi.connType == ConnType.defaultConn && supportsSpeakerVolume(ffi))
+          _SpeakerVolumeMenu(ffi: ffi),
       ];
       // privacy mode
       final privacyModeState = PrivacyModeState.find(id);

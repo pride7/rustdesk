@@ -558,6 +558,11 @@ class _MonitorSegment extends StatelessWidget {
         const SizedBox(height: 8),
         const Divider(),
         _openOnConnectMenu(),
+        if (supportsWindowPull(ffi) &&
+            pi.displays.length > 1 &&
+            CurrentDisplayState.find(id).value != kAllDisplayValue)
+          _PullWindowMenu(
+              ffi: ffi, current: CurrentDisplayState.find(id).value),
         if (supportIndividualWindows) ...[
           CkbMenuButton(
             value: bind.sessionGetDisplaysAsIndividualWindows(
@@ -844,6 +849,137 @@ class _QualityMenu extends StatelessWidget {
               ]);
             }),
       ],
+    );
+  }
+}
+
+Widget _menuProgress() => const Padding(
+      padding: EdgeInsets.all(12),
+      child: SizedBox(
+          width: 16,
+          height: 16,
+          child: CircularProgressIndicator(strokeWidth: 2)),
+    );
+
+// Not in upstream RustDesk. The windows on the peer's other displays; a click
+// pulls one to the display shown.
+class _PullWindowMenu extends StatelessWidget {
+  final FFI ffi;
+  final int current;
+  const _PullWindowMenu({Key? key, required this.ffi, required this.current})
+      : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    final list = ValueListenableBuilder<List<PeerWindowInfo>?>(
+      valueListenable: peerExtras(ffi).windows,
+      builder: (context, windows, _) {
+        if (windows == null) return _menuProgress();
+        final others = windows
+            .where((w) => w.display >= 0 && w.display != current)
+            .toList();
+        if (others.isEmpty) {
+          return MenuButton(
+              onPressed: null,
+              ffi: ffi,
+              child: Text(translate('No windows on other displays')));
+        }
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final w in others)
+              MenuButton(
+                onPressed: () => moveWindowToDisplay(ffi, w, current),
+                ffi: ffi,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 360),
+                  child: Text(
+                    '${w.title}  ·  ${translate('Monitor')} ${w.display + 1}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+    return SubmenuButton(
+      menuStyle: _ToolbarTheme.defaultMenuStyle(context),
+      onOpen: () => requestPeerWindows(ffi),
+      menuChildren: [_buildPointerTrackWidget(list, ffi)],
+      child: Text(translate('Windows on other displays')),
+    );
+  }
+}
+
+// Not in upstream RustDesk. The volume of the peer's speakers.
+class _SpeakerVolumeMenu extends StatelessWidget {
+  final FFI ffi;
+  const _SpeakerVolumeMenu({Key? key, required this.ffi}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    final speaker = peerExtras(ffi).speaker;
+    final panel = ValueListenableBuilder<SpeakerState?>(
+      valueListenable: speaker,
+      builder: (context, s, _) {
+        if (s == null) return _menuProgress();
+        if (s.volume < 0) {
+          return MenuButton(
+              onPressed: null,
+              ffi: ffi,
+              child: Text(translate('No speakers found')));
+        }
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              width: 260,
+              child: Row(
+                children: [
+                  const SizedBox(width: 10),
+                  Icon(s.muted ? Icons.volume_off : Icons.volume_up,
+                      size: 18, color: _BarStyle.muted),
+                  Expanded(
+                    child: Slider(
+                      value: s.volume.toDouble().clamp(0, 100),
+                      max: 100,
+                      divisions: 20,
+                      onChanged: (v) =>
+                          speaker.value = SpeakerState(v.round(), s.muted),
+                      onChangeEnd: (v) =>
+                          setSpeakerVolume(ffi, v.round(), s.muted),
+                    ),
+                  ),
+                  SizedBox(
+                    width: 34,
+                    child: Text('${s.volume}',
+                        style: const TextStyle(
+                            color: _BarStyle.foreground, fontSize: 13)),
+                  ),
+                ],
+              ),
+            ),
+            CkbMenuButton(
+              value: s.muted,
+              onChanged: (m) {
+                if (m != null) setSpeakerVolume(ffi, s.volume, m);
+              },
+              ffi: ffi,
+              child: Text(translate('Mute')),
+            ),
+          ],
+        );
+      },
+    );
+    return SubmenuButton(
+      menuStyle: _ToolbarTheme.defaultMenuStyle(context),
+      onOpen: () => requestSpeakerVolume(ffi),
+      menuChildren: [_buildPointerTrackWidget(panel, ffi)],
+      child: Text(translate('Remote speakers')),
     );
   }
 }

@@ -856,5 +856,9 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Failed to check for updates", "Updates konnten nicht geprüft werden"),
         ("New version available", "Neue Version verfügbar"),
         ("You are using the latest version", "Sie verwenden die neueste Version"),
+        ("Windows on other displays", "Fenster auf anderen Bildschirmen"),
+        ("No windows on other displays", "Keine Fenster auf anderen Bildschirmen"),
+        ("Remote speakers", "Lautsprecher der Gegenseite"),
+        ("No speakers found", "Keine Lautsprecher gefunden"),
     ].iter().cloned().collect();
 }

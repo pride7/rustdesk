@@ -2496,6 +2496,32 @@ impl<T: InvokeUiSession> Remote<T> {
                     Some(misc::Union::FollowCurrentDisplay(d_idx)) => {
                         self.handler.set_current_display(d_idx);
                     }
+                    Some(misc::Union::PeerWindows(w)) => {
+                        let windows: Vec<_> = w
+                            .windows
+                            .iter()
+                            .map(|w| {
+                                serde_json::json!({
+                                    "id": w.id,
+                                    "title": w.title,
+                                    "display": w.display,
+                                })
+                            })
+                            .collect();
+                        let windows = serde_json::to_string(&windows).unwrap_or_default();
+                        self.handler
+                            .ui_handler
+                            .pride7_event("peer_windows", &[("windows", &windows)]);
+                    }
+                    Some(misc::Union::SpeakerVolume(v)) => {
+                        self.handler.ui_handler.pride7_event(
+                            "speaker_volume",
+                            &[
+                                ("volume", &v.volume.to_string()),
+                                ("muted", &v.muted.to_string()),
+                            ],
+                        );
+                    }
                     _ => {}
                 },
                 Some(message::Union::TestDelay(t)) => {

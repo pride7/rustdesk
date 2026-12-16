@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/common/shared_state.dart';
+import 'package:flutter_hbb/common/widgets/peer_extras.dart';
 import 'package:flutter_hbb/common/widgets/toolbar.dart';
 import 'package:flutter_hbb/consts.dart';
 import 'package:flutter_hbb/mobile/widgets/custom_scale_widget.dart';
@@ -347,6 +348,8 @@ class _DisplayPanelState extends State<_DisplayPanel> {
     _scale = ffi.ffiModel.rememberedDisplayScales(ffi.id)[pi.currentDisplay] ??
         0;
     _load();
+    if (_canPullWindows) requestPeerWindows(ffi);
+    if (supportsSpeakerVolume(ffi)) requestSpeakerVolume(ffi);
   }
 
   Future<void> _load() async {
@@ -378,6 +381,11 @@ class _DisplayPanelState extends State<_DisplayPanel> {
       pi.platform == kPeerPlatformWindows &&
       pi.platformAdditions[kPlatformAdditionsSupportDisplayScale] == true &&
       ffi.ffiModel.keyboard &&
+      pi.currentDisplay != kAllDisplayValue;
+
+  bool get _canPullWindows =>
+      supportsWindowPull(ffi) &&
+      pi.displays.length > 1 &&
       pi.currentDisplay != kAllDisplayValue;
 
   void _close() => Navigator.of(context).pop();
@@ -490,6 +498,38 @@ class _DisplayPanelState extends State<_DisplayPanel> {
                 ),
             ],
           ),
+        if (_canPullWindows)
+          ValueListenableBuilder<List<PeerWindowInfo>?>(
+            valueListenable: peerExtras(ffi).windows,
+            builder: (context, windows, _) {
+              final others = (windows ?? [])
+                  .where((w) => w.display >= 0 && w.display != pi.currentDisplay)
+                  .toList();
+              return _expandable(
+                key: 'windows',
+                title: translate('Windows on other displays'),
+                value: windows == null ? '' : '${others.length}',
+                children: [
+                  if (windows != null && others.isEmpty)
+                    ListTile(
+                        dense: true,
+                        title: Text(translate('No windows on other displays'))),
+                  for (final w in others)
+                    ListTile(
+                      dense: true,
+                      title: Text(w.title,
+                          maxLines: 1, overflow: TextOverflow.ellipsis),
+                      subtitle: Text('${translate('Monitor')} ${w.display + 1}'),
+                      trailing: const Icon(Icons.move_down),
+                      onTap: () {
+                        moveWindowToDisplay(ffi, w, pi.currentDisplay);
+                        _close();
+                      },
+                    ),
+                ],
+              );
+            },
+          ),
         if (_canScaleDisplay)
           _expandable(
             key: 'scale',
@@ -533,6 +573,44 @@ class _DisplayPanelState extends State<_DisplayPanel> {
             e.onChanged?.call(e.value);
             setState(() => _fps = e.value);
           }),
+        ],
+        if (supportsSpeakerVolume(ffi)) ...[
+          label(translate('Remote speakers')),
+          ValueListenableBuilder<SpeakerState?>(
+            valueListenable: peerExtras(ffi).speaker,
+            builder: (context, s, _) => s == null
+                ? const SizedBox(height: 48)
+                : s.volume < 0
+                    ? ListTile(
+                        dense: true,
+                        title: Text(translate('No speakers found')))
+                    : Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: Row(
+                      children: [
+                        IconButton(
+                          tooltip: translate('Mute'),
+                          icon: Icon(
+                              s.muted ? Icons.volume_off : Icons.volume_up),
+                          onPressed: () =>
+                              setSpeakerVolume(ffi, s.volume, !s.muted),
+                        ),
+                        Expanded(
+                          child: Slider(
+                            value: s.volume.toDouble().clamp(0, 100),
+                            max: 100,
+                            divisions: 20,
+                            onChanged: (v) => peerExtras(ffi).speaker.value =
+                                SpeakerState(v.round(), s.muted),
+                            onChangeEnd: (v) =>
+                                setSpeakerVolume(ffi, v.round(), s.muted),
+                          ),
+                        ),
+                        SizedBox(width: 36, child: Text('${s.volume}')),
+                      ],
+                    ),
+                  ),
+          ),
         ],
         const SizedBox(height: 8),
         const Divider(),

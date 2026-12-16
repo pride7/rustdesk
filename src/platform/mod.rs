@@ -14,6 +14,12 @@ pub mod win_device;
 #[cfg(windows)]
 pub mod win_display_scale;
 
+#[cfg(windows)]
+pub mod win_speaker_volume;
+
+#[cfg(windows)]
+pub mod win_window_pull;
+
 #[cfg(target_os = "macos")]
 pub mod macos;
 

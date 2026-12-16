@@ -612,6 +612,34 @@ message DisplayScale {
   int32 percent = 2;
 }
 
+// Not in upstream RustDesk. A window of a Windows peer, for moving it to the
+// display the controller shows. A peer that supports it sets
+// "support_window_pull" in PeerInfo.platform_additions.
+message PeerWindow {
+  int64 id = 1;
+  string title = 2;
+  // Index in PeerInfo.displays, -1 for none.
+  int32 display = 3;
+}
+
+message PeerWindows {
+  repeated PeerWindow windows = 1;
+}
+
+message MoveWindowToDisplay {
+  int64 id = 1;
+  int32 display = 2;
+}
+
+// Not in upstream RustDesk. The volume of a Windows peer's default speakers.
+// Sent with a volume of -1, it only asks for it; answered with -1, the peer
+// has no speakers. A peer that supports it sets
+// "support_speaker_volume" in PeerInfo.platform_additions.
+message SpeakerVolume {
+  int32 volume = 1;
+  bool muted = 2;
+}
+
 message SwitchDisplay {
   int32 display = 1;
   sint32 x = 2;
@@ -885,6 +913,11 @@ message Misc {
     // Not in upstream RustDesk. A number far past upstream's, so that a field
     // upstream adds later cannot reuse it with another meaning.
     DisplayScale change_display_scale = 1001;
+    bool get_peer_windows = 1002;
+    PeerWindows peer_windows = 1003;
+    MoveWindowToDisplay move_window_to_display = 1004;
+    SpeakerVolume change_speaker_volume = 1005;
+    SpeakerVolume speaker_volume = 1006;
   }
 }
 

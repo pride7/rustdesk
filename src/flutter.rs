@@ -809,6 +809,10 @@ impl InvokeUiSession for FlutterHandler {
         }
     }
 
+    fn pride7_event(&self, name: &str, evt: &[(&str, &str)]) {
+        self.push_event(name, evt, &[]);
+    }
+
     fn update_empty_dirs(&self, res: ReadEmptyDirsResponse) {
         self.push_event(
             "empty_dirs",

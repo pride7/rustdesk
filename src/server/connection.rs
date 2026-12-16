@@ -2088,6 +2088,8 @@ impl Connection<'_> {
                 json!(privacy_mode::get_supported_privacy_mode_impl()),
             );
             platform_additions.insert("support_display_scale".into(), json!(true));
+            platform_additions.insert("support_window_pull".into(), json!(true));
+            platform_additions.insert("support_speaker_volume".into(), json!(true));
         }
         #[cfg(target_os = "macos")]
         {
@@ -4187,6 +4189,24 @@ impl Connection<'_> {
                             self.change_display_scale(&ds);
                         }
                     }
+                    #[cfg(windows)]
+                    Some(misc::Union::GetPeerWindows(_)) => {
+                        if !self.view_camera {
+                            self.send_peer_windows().await;
+                        }
+                    }
+                    #[cfg(windows)]
+                    Some(misc::Union::MoveWindowToDisplay(m)) => {
+                        if !self.view_camera {
+                            self.move_window_to_display(&m);
+                        }
+                    }
+                    #[cfg(windows)]
+                    Some(misc::Union::ChangeSpeakerVolume(v)) => {
+                        if !self.view_camera {
+                            self.set_speaker_volume(&v).await;
+                        }
+                    }
                     Some(misc::Union::AutoAdjustFps(fps)) => video_service::VIDEO_QOS
                         .lock()
                         .unwrap()
@@ -5072,6 +5092,83 @@ impl Connection<'_> {
             return;
         };
         display_service::change_display_scale(display.name(), ds.percent.max(0) as u32);
+    }
+
+    // Not in upstream RustDesk, see `win_window_pull`. Moving windows is
+    // control, so it needs the keyboard permission.
+    #[cfg(windows)]
+    async fn send_peer_windows(&mut self) {
+        if !self.keyboard {
+            return;
+        }
+        let displays = display_service::get_sync_displays();
+        let windows = tokio::task::spawn_blocking(move || {
+            crate::platform::win_window_pull::list(&displays)
+        })
+        .await
+        .unwrap_or_default();
+        let mut misc = Misc::new();
+        misc.set_peer_windows(PeerWindows {
+            windows,
+            ..Default::default()
+        });
+        let mut msg = Message::new();
+        msg.set_misc(misc);
+        self.send(msg).await;
+    }
+
+    #[cfg(windows)]
+    fn move_window_to_display(&self, m: &MoveWindowToDisplay) {
+        if !self.keyboard {
+            return;
+        }
+        let displays = display_service::get_sync_displays();
+        let Some(display) = usize::try_from(m.display)
+            .ok()
+            .and_then(|i| displays.get(i))
+            .cloned()
+        else {
+            return;
+        };
+        let id = m.id;
+        std::thread::spawn(move || {
+            if !crate::platform::win_window_pull::move_to_display(id, &display) {
+                log::warn!("Failed to move window {:#x} to another display", id);
+            }
+        });
+    }
+
+    // Not in upstream RustDesk, see `win_speaker_volume`. Changing the volume
+    // needs the keyboard permission, reading it does not.
+    #[cfg(windows)]
+    async fn set_speaker_volume(&mut self, v: &SpeakerVolume) {
+        let volume = if self.keyboard { v.volume } else { -1 };
+        let muted = v.muted;
+        let result = tokio::task::spawn_blocking(move || {
+            crate::platform::win_speaker_volume::apply(volume, muted)
+        })
+        .await;
+        // A volume of -1 tells the controller there are no speakers to set.
+        let (volume, muted) = match result {
+            Ok(Ok(v)) => v,
+            Ok(Err(e)) => {
+                log::warn!("Failed to change the speaker volume: {}", e);
+                (-1, false)
+            }
+            Err(e) => {
+                log::warn!("Failed to change the speaker volume: {}", e);
+                (-1, false)
+            }
+        };
+        let mut misc = Misc::new();
+        misc.set_speaker_volume(SpeakerVolume {
+            volume,
+            muted,
+            ..Default::default()
+        });
+        let mut msg = Message::new();
+        msg.set_misc(misc);
+        self.send(msg).await;
     }
 
     pub async fn handle_voice_call(&mut self, accepted: bool) {
