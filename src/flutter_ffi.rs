@@ -996,6 +996,29 @@ pub fn session_set_force_relay(session_id: SessionID, force_relay: bool) {
     }
 }
 
+/// Asks a Windows peer for its windows, answered with a `peer_windows` event.
+pub fn session_get_peer_windows(session_id: SessionID) {
+    if let Some(session) = sessions::get_session_by_session_id(&session_id) {
+        session.get_peer_windows();
+    }
+}
+
+/// Moves a window of a Windows peer to `display`. Window handles fit in 32
+/// bits; the id is sign-extended back.
+pub fn session_move_window_to_display(session_id: SessionID, window: i32, display: i32) {
+    if let Some(session) = sessions::get_session_by_session_id(&session_id) {
+        session.move_window_to_display(window as i64, display);
+    }
+}
+
+/// Sets the volume of a Windows peer's speakers, or asks for it with a
+/// negative `volume`. Answered with a `speaker_volume` event.
+pub fn session_set_speaker_volume(session_id: SessionID, volume: i32, muted: bool) {
+    if let Some(session) = sessions::get_session_by_session_id(&session_id) {
+        session.set_speaker_volume(volume, muted);
+    }
+}
+
 pub fn session_set_size(session_id: SessionID, display: usize, width: usize, height: usize) {
     super::flutter::session_set_size(session_id, display, width, height)
 }

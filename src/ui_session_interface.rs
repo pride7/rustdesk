@@ -1664,6 +1664,41 @@ impl<T: InvokeUiSession> Session<T> {
         }
     }
 
+    /// Asks a Windows peer for its windows. It answers with `PeerWindows`.
+    pub fn get_peer_windows(&self) {
+        let mut misc = Misc::new();
+        misc.set_get_peer_windows(true);
+        let mut msg = Message::new();
+        msg.set_misc(misc);
+        self.send(Data::Message(msg));
+    }
+
+    pub fn move_window_to_display(&self, id: i64, display: i32) {
+        let mut misc = Misc::new();
+        misc.set_move_window_to_display(MoveWindowToDisplay {
+            id,
+            display,
+            ..Default::default()
+        });
+        let mut msg = Message::new();
+        msg.set_misc(misc);
+        self.send(Data::Message(msg));
+    }
+
+    /// Sets the volume of a Windows peer's speakers, or only asks for it with
+    /// a negative `volume`. It answers with `SpeakerVolume`.
+    pub fn set_speaker_volume(&self, volume: i32, muted: bool) {
+        let mut misc = Misc::new();
+        misc.set_change_speaker_volume(SpeakerVolume {
+            volume,
+            muted,
+            ..Default::default()
+        });
+        let mut msg = Message::new();
+        msg.set_misc(misc);
+        self.send(Data::Message(msg));
+    }
+
     #[inline]
     pub fn request_voice_call(&self) {
         #[cfg(target_os = "linux")]
@@ -1814,6 +1849,9 @@ pub trait InvokeUiSession: Send + Sync + Clone + 'static + Sized + Default {
     fn is_multi_ui_session(&self) -> bool;
     fn update_record_status(&self, start: bool);
     fn update_empty_dirs(&self, _res: ReadEmptyDirsResponse) {}
+    // Not in upstream RustDesk: answers to pride7's own requests, such as
+    // `PeerWindows` and `SpeakerVolume`.
+    fn pride7_event(&self, _name: &str, _evt: &[(&str, &str)]) {}
     fn printer_request(&self, id: i32, path: String);
     fn handle_screenshot_resp(&self, sid: String, msg: String);
     fn handle_terminal_response(&self, response: TerminalResponse);
