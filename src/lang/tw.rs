@@ -840,5 +840,10 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Primary display", "主顯示器"),
         ("Last used display", "上次使用的顯示器"),
         ("Default FPS", "預設 FPS"),
+        ("Direct", "直連"),
+        ("Relay", "中繼"),
+        ("Latency", "延遲"),
+        ("Route", "線路"),
+        ("Relay only", "僅走中繼"),
     ].iter().cloned().collect();
 }

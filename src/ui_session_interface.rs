@@ -1644,6 +1644,26 @@ impl<T: InvokeUiSession> Session<T> {
         self.send(Data::Message(msg));
     }
 
+    /// Saves whether this peer is reached through the relay only, and closes
+    /// the live connection so the caller's reconnect uses the new route.
+    /// `reconnect` alone can only turn relay on, and it closes a live
+    /// connection only from its own second round on.
+    pub fn set_force_relay(&self, on: bool) {
+        {
+            let mut lc = self.lc.write().unwrap();
+            lc.set_option(
+                "force-always-relay".to_owned(),
+                if on { "Y" } else { "" }.to_owned(),
+            );
+            lc.peer_relay = on;
+            lc.policy_relay = on || Config::is_proxy();
+            lc.force_relay = lc.policy_relay || hbb_common::config::use_ws();
+        }
+        if self.connection_round_state.lock().unwrap().is_connected() {
+            self.send(Data::Close);
+        }
+    }
+
     #[inline]
     pub fn request_voice_call(&self) {
         #[cfg(target_os = "linux")]

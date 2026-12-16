@@ -779,6 +779,11 @@ class RustdeskImpl {
     throw UnimplementedError("sessionChangeDisplayScale");
   }
 
+  Future<void> sessionSetForceRelay(
+      {required UuidValue sessionId, required bool forceRelay, dynamic hint}) {
+    throw UnimplementedError("sessionSetForceRelay");
+  }
+
   Future<void> sessionSetSize(
       {required UuidValue sessionId,
       required int display,

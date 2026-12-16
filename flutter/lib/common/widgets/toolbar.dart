@@ -919,6 +919,43 @@ Future<List<TRadioMenu<String>>> toolbarFps(
   ];
 }
 
+// Not in upstream RustDesk. "Direct" or "Relay" for the current connection.
+String? routeLabel(FFI ffi) {
+  final direct = ffi.ffiModel.direct;
+  if (direct == null) return null;
+  return translate(direct ? 'Direct' : 'Relay');
+}
+
+// Not in upstream RustDesk. Reach the peer the usual way or through the relay
+// only. Saved per peer, and a change reconnects.
+Future<List<TRadioMenu<String>>> toolbarRoute(FFI ffi) async {
+  final relay = option2bool(
+      kOptionForceAlwaysRelay,
+      await bind.sessionGetOption(
+              sessionId: ffi.sessionId, arg: kOptionForceAlwaysRelay) ??
+          '');
+  onChanged(String? value) async {
+    if (value == null || (value == 'relay') == relay) return;
+    await bind.sessionSetForceRelay(
+        sessionId: ffi.sessionId, forceRelay: value == 'relay');
+    ffi.ffiModel.reconnect(ffi.dialogManager, ffi.sessionId, false);
+  }
+
+  final groupValue = relay ? 'relay' : 'auto';
+  return [
+    TRadioMenu<String>(
+        child: Text(translate('Auto')),
+        value: 'auto',
+        groupValue: groupValue,
+        onChanged: onChanged),
+    TRadioMenu<String>(
+        child: Text(translate('Relay only')),
+        value: 'relay',
+        groupValue: groupValue,
+        onChanged: onChanged),
+  ];
+}
+
 Future<List<TRadioMenu<String>>> toolbarCodec(
     BuildContext context, String id, FFI ffi) async {
   final sessionId = ffi.sessionId;

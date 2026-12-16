@@ -988,6 +988,14 @@ pub fn session_change_display_scale(session_id: SessionID, display: i32, percent
     }
 }
 
+/// Sets whether the peer is reached through the relay only and closes the live
+/// connection. The caller reconnects.
+pub fn session_set_force_relay(session_id: SessionID, force_relay: bool) {
+    if let Some(session) = sessions::get_session_by_session_id(&session_id) {
+        session.set_force_relay(force_relay);
+    }
+}
+
 pub fn session_set_size(session_id: SessionID, display: usize, width: usize, height: usize) {
     super::flutter::session_set_size(session_id, display, width, height)
 }
