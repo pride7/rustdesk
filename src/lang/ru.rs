@@ -850,5 +850,6 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Send and press Enter", "Отправить и нажать Enter"),
         ("Turn on privacy mode on connect", "Включать режим конфиденциальности при подключении"),
         ("Restore virtual displays on connect", "Восстанавливать виртуальные дисплеи при подключении"),
+        ("Hide all windows (boss key)", "Скрыть все окна (кнопка босса)"),
     ].iter().cloned().collect();
 }

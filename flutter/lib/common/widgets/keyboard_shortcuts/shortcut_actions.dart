@@ -69,6 +69,8 @@ final List<KeyboardShortcutActionGroup> kKeyboardShortcutActionGroups = [
     KeyboardShortcutActionEntry(
         kShortcutActionToggleRecording, 'Toggle session recording'),
     KeyboardShortcutActionEntry(kShortcutActionScreenshot, 'Take screenshot'),
+    KeyboardShortcutActionEntry(
+        kShortcutActionHideAllWindows, 'Hide all windows (boss key)'),
   ]),
   // Display: subgroups (View Mode → Image Quality → Codec → Virtual display)
   // first, then the direct items (cursor toggles + display toggles), then
