@@ -501,14 +501,6 @@ impl<T: InvokeUiSession> Session<T> {
         if let Some(msg) = msg {
             self.send(Data::Message(msg));
         }
-        if value != "custom" {
-            let custom_fps = *self.lc.read().unwrap().custom_fps.lock().unwrap();
-            if custom_fps.unwrap_or(30) != 30 {
-                // non custom quality use 30 fps
-                let msg = self.lc.write().unwrap().set_custom_fps(30, false);
-                self.send(Data::Message(msg));
-            }
-        }
     }
 
     pub fn save_trackpad_speed(&self, trackpad_speed: i32) {

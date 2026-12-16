@@ -759,6 +759,21 @@ class _QualityMenu extends StatelessWidget {
                       .toList());
             }),
         futureBuilder(
+            future: toolbarFps(context, id, ffi),
+            hasData: (data) {
+              final v = data as List<TRadioMenu<String>>;
+              if (v.isEmpty) return const Offstage();
+              return Column(children: [
+                const Divider(),
+                ...v.map((e) => RdoMenuButton<String>(
+                    value: e.value,
+                    groupValue: e.groupValue,
+                    onChanged: e.onChanged,
+                    child: e.child,
+                    ffi: ffi)),
+              ]);
+            }),
+        futureBuilder(
             future: toolbarCodec(context, id, ffi),
             hasData: (data) {
               final v = data as List<TRadioMenu<String>>;

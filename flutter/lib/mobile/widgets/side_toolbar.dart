@@ -308,8 +308,10 @@ class _DisplayPanelState extends State<_DisplayPanel> {
 
   List<TRadioMenu<String>> _viewStyles = [];
   List<TRadioMenu<String>> _qualities = [];
+  List<TRadioMenu<String>> _fpsList = [];
   String _viewStyle = '';
   String _quality = '';
+  String _fps = '';
   late String _openOnConnect;
   late int _scale;
   String? _expanded;
@@ -328,10 +330,13 @@ class _DisplayPanelState extends State<_DisplayPanel> {
   Future<void> _load() async {
     final viewStyles = await toolbarViewStyle(context, widget.id, ffi);
     final qualities = await toolbarImageQuality(context, widget.id, ffi);
+    final fpsList = await toolbarFps(context, widget.id, ffi);
     if (!mounted) return;
     setState(() {
       _viewStyles = viewStyles;
       _qualities = qualities;
+      _fpsList = fpsList;
+      _fps = fpsList.isNotEmpty ? fpsList[0].groupValue : '';
       _viewStyle = viewStyles.isNotEmpty ? viewStyles[0].groupValue : '';
       _quality = qualities.isNotEmpty ? qualities[0].groupValue : '';
     });
@@ -498,6 +503,13 @@ class _DisplayPanelState extends State<_DisplayPanel> {
             if (e.value == kRemoteImageQualityCustom) _close();
             e.onChanged?.call(e.value);
             if (mounted) setState(() => _quality = e.value);
+          }),
+        ],
+        if (_fpsList.isNotEmpty) ...[
+          label(translate('FPS')),
+          chips(_fpsList, _fps, (e) {
+            e.onChanged?.call(e.value);
+            setState(() => _fps = e.value);
           }),
         ],
         const SizedBox(height: 8),

@@ -1429,6 +1429,7 @@ void showOptions(
       await toolbarViewStyle(context, id, gFFI);
   List<TRadioMenu<String>> imageQualityRadios =
       await toolbarImageQuality(context, id, gFFI);
+  List<TRadioMenu<String>> fpsRadios = await toolbarFps(context, id, gFFI);
   List<TRadioMenu<String>> codecRadios = await toolbarCodec(context, id, gFFI);
   List<TToggleMenu> cursorToggles = await toolbarCursor(context, id, gFFI);
   List<TToggleMenu> displayToggles =
@@ -1457,6 +1458,7 @@ void showOptions(
     var imageQuality =
         (imageQualityRadios.isNotEmpty ? imageQualityRadios[0].groupValue : '')
             .obs;
+    var fps = (fpsRadios.isNotEmpty ? fpsRadios[0].groupValue : '').obs;
     var codec = (codecRadios.isNotEmpty ? codecRadios[0].groupValue : '').obs;
     final radios = [
       for (var e in viewStyleRadios)
@@ -1487,6 +1489,18 @@ void showOptions(
                   }
                 : null)),
       const Divider(color: MyTheme.border),
+      for (var e in fpsRadios)
+        Obx(() => getRadio<String>(
+            e.child,
+            e.value,
+            fps.value,
+            e.onChanged != null
+                ? (v) {
+                    e.onChanged?.call(v);
+                    if (v != null) fps.value = v;
+                  }
+                : null)),
+      if (fpsRadios.isNotEmpty) const Divider(color: MyTheme.border),
       for (var e in codecRadios)
         Obx(() => getRadio<String>(
             e.child,
