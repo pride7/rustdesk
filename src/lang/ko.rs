@@ -851,5 +851,10 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Turn on privacy mode on connect", "연결 시 개인정보 보호 모드 켜기"),
         ("Restore virtual displays on connect", "연결 시 가상 디스플레이 복원"),
         ("Hide all windows (boss key)", "모든 창 숨기기 (보스 키)"),
+        ("Check for updates", "업데이트 확인"),
+        ("Checking for updates...", "업데이트 확인 중..."),
+        ("Failed to check for updates", "업데이트를 확인하지 못했습니다"),
+        ("New version available", "새 버전이 있습니다"),
+        ("You are using the latest version", "최신 버전입니다"),
     ].iter().cloned().collect();
 }

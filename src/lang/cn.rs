@@ -851,5 +851,10 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Turn on privacy mode on connect", "连接时自动开启隐私模式"),
         ("Restore virtual displays on connect", "连接时恢复虚拟显示器"),
         ("Hide all windows (boss key)", "隐藏所有窗口（老板键）"),
+        ("Check for updates", "检查更新"),
+        ("Checking for updates...", "正在检查更新…"),
+        ("Failed to check for updates", "检查更新失败"),
+        ("New version available", "发现新版本"),
+        ("You are using the latest version", "已是最新版本"),
     ].iter().cloned().collect();
 }
