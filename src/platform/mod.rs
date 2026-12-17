@@ -15,6 +15,9 @@ pub mod win_device;
 pub mod win_display_scale;
 
 #[cfg(windows)]
+pub mod win_app_mode;
+
+#[cfg(windows)]
 pub mod win_speaker_volume;
 
 #[cfg(windows)]

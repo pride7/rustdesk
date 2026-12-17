@@ -1685,6 +1685,38 @@ impl<T: InvokeUiSession> Session<T> {
         self.send(Data::Message(msg));
     }
 
+    /// Asks a Windows peer for the programs it can open. It answers with
+    /// `PeerApps`.
+    pub fn get_peer_apps(&self) {
+        let mut misc = Misc::new();
+        misc.set_get_peer_apps(true);
+        let mut msg = Message::new();
+        msg.set_misc(misc);
+        self.send(Data::Message(msg));
+    }
+
+    /// Opens a program of a Windows peer in app mode. `app` is the JSON of a
+    /// `PeerApp`. It answers with `AppOpened`.
+    pub fn open_app(&self, app: &str) {
+        let v: serde_json::Value = serde_json::from_str(app).unwrap_or_default();
+        let text = |key: &str| v[key].as_str().unwrap_or_default().to_owned();
+        let mut misc = Misc::new();
+        misc.set_open_app(OpenApp {
+            app: Some(PeerApp {
+                name: text("name"),
+                path: text("path"),
+                shortcut: text("shortcut"),
+                window: v["window"].as_i64().unwrap_or_default(),
+                ..Default::default()
+            })
+            .into(),
+            ..Default::default()
+        });
+        let mut msg = Message::new();
+        msg.set_misc(misc);
+        self.send(Data::Message(msg));
+    }
+
     /// Sets the volume of a Windows peer's speakers, or only asks for it with
     /// a negative `volume`. It answers with `SpeakerVolume`.
     pub fn set_speaker_volume(&self, volume: i32, muted: bool) {
