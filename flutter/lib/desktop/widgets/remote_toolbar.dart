@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_hbb/common/widgets/app_mode.dart';
 import 'package:flutter_hbb/common/widgets/audio_input.dart';
 import 'package:flutter_hbb/common/widgets/connect_restore.dart';
 import 'package:flutter_hbb/common/widgets/dialog.dart';
@@ -28,6 +29,7 @@ import './kb_layout_type_chooser.dart';
 import 'package:flutter_hbb/utils/scale.dart';
 import 'package:flutter_hbb/common/widgets/custom_scale_base.dart';
 
+part 'remote_toolbar_app_mode.dart';
 part 'remote_toolbar_bar.dart';
 
 enum _ToolbarEdge { top, right, bottom, left }
@@ -823,6 +825,11 @@ class _RemoteToolbarState extends State<RemoteToolbar> {
     toolbarItems.add(_BarDivider(isHorizontal: isHorizontal));
     toolbarItems.add(_CloseMenu(id: widget.id, ffi: widget.ffi));
     toolbarItems.add(_PinMenu(state: widget.state));
+    if (appModeOf(widget.ffi).current.value != null) {
+      toolbarItems
+        ..clear()
+        ..addAll(_appModeToolbarItems(this, isHorizontal));
+    }
     final toolbarBorderRadius = _barBorderRadius(edge);
     // innerAxis: how the toolbar icons themselves flow.
     // outerAxis: how the toolbar block and the handle stack against each other

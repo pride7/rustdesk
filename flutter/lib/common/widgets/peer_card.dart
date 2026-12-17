@@ -2,6 +2,7 @@ import 'package:bot_toast/bot_toast.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_hbb/common/widgets/app_mode.dart';
 import 'package:flutter_hbb/common/widgets/dialog.dart';
 import 'package:flutter_hbb/consts.dart';
 import 'package:flutter_hbb/models/peer_tab_model.dart';
@@ -581,6 +582,9 @@ abstract class BasePeerCard extends StatelessWidget {
       if (!isViewCameraMenuHidden()) _viewCameraAction(context),
       if (!isTerminalMenuHidden()) _terminalAction(context),
     ];
+    if (isDesktop && peer.platform == kPeerPlatformWindows) {
+      menuItems.insert(2, _openAppAction(context));
+    }
 
     if (peer.platform == kPeerPlatformWindows && !isTerminalMenuHidden()) {
       menuItems.add(_terminalRunAsAdminAction(context));
@@ -692,6 +696,17 @@ abstract class BasePeerCard extends StatelessWidget {
       peer.alias.isEmpty
           ? translate('Connect')
           : '${translate('Connect')} ${peer.id}',
+    );
+  }
+
+  MenuEntryBase<String> _openAppAction(BuildContext context) {
+    return MenuEntryButton<String>(
+      childBuilder: (TextStyle? style) =>
+          Text(translate('Open app...'), style: style),
+      proc: () => openAppOnPeer(peer.id,
+          connect: () => connectInPeerTab(context, peer, tab)),
+      padding: menuPadding,
+      dismissOnClicked: true,
     );
   }
 

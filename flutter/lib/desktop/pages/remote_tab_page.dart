@@ -6,6 +6,7 @@ import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/common/formatter/id_formatter.dart';
+import 'package:flutter_hbb/common/widgets/app_mode.dart';
 import 'package:flutter_hbb/common/shared_state.dart';
 import 'package:flutter_hbb/consts.dart';
 import 'package:flutter_hbb/models/input_model.dart';
@@ -545,6 +546,10 @@ class _ConnectionTabPageState extends State<ConnectionTabPage> {
       final jumpOk = tabController.jumpToByKey(call.arguments);
       if (jumpOk) {
         windowOnTop(windowId());
+        final page = tabController.widget(call.arguments);
+        if (page is RemotePage) {
+          applyPendingAppIfConnected(page.ffi, call.arguments);
+        }
       }
       return jumpOk;
     } else if (call.method == kWindowEventActiveDisplaySession) {
