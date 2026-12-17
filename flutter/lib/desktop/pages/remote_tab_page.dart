@@ -536,8 +536,6 @@ class _ConnectionTabPageState extends State<ConnectionTabPage> {
           isSharedPassword: args['isSharedPassword'],
         ),
       ));
-      final page = tabController.widget(id);
-      if (page is RemotePage) applyPendingAppIfConnected(page.ffi, id);
     } else if (call.method == kWindowDisableGrabKeyboard) {
       // ???
     } else if (call.method == "onDestroy") {

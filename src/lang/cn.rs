@@ -870,7 +870,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Unpin", "取消固定"),
         ("Opening {}...", "正在打开{}…"),
         ("Open another app...", "打开其他应用…"),
-        ("Follow window size", "窗口大小跟随窗口"),
+        ("Follow window size", "分辨率跟随窗口"),
         ("Whole desktop", "整个桌面"),
         ("app_mode_unsupported_tip", "对方不支持应用模式，需要 Windows 并安装 pride7 版。"),
         ("Failed to open {}", "无法打开{}"),

@@ -1517,7 +1517,6 @@ class FfiModel with ChangeNotifier {
       tryUseAllMyDisplaysForTheRemoteSession(peerId);
       applyRememberedDisplayScales(peerId);
       if (parent.target != null) applyOnConnectOptions(parent.target!, peerId);
-      if (parent.target != null) applyPendingApp(parent.target!, peerId);
     }
   }
 
@@ -4437,6 +4436,7 @@ class FFI {
         for (final cb in imageModel.callbacksOnFirstImage) {
           cb(id);
         }
+        applyPendingApp(this, id);
       } finally {
         _applyPendingMonitorRestore();
       }

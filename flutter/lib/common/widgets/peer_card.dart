@@ -703,10 +703,8 @@ abstract class BasePeerCard extends StatelessWidget {
     return MenuEntryButton<String>(
       childBuilder: (TextStyle? style) =>
           Text(translate('Open app...'), style: style),
-      proc: () {
-        requestOpenApp(peer.id);
-        connectInPeerTab(context, peer, tab);
-      },
+      proc: () => openAppOnPeer(peer.id,
+          connect: () => connectInPeerTab(context, peer, tab)),
       padding: menuPadding,
       dismissOnClicked: true,
     );

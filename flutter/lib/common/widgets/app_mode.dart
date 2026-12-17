@@ -9,9 +9,11 @@ import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common.dart';
+import 'package:flutter_hbb/consts.dart';
 import 'package:flutter_hbb/models/model.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:flutter_hbb/models/state_model.dart';
+import 'package:flutter_hbb/utils/multi_window_manager.dart';
 import 'package:get/get.dart';
 
 // Per peer: the app to open once the session to it is up.
@@ -80,7 +82,19 @@ void requestOpenApp(String id, {PeerAppInfo? app}) {
   final value = app == null
       ? jsonEncode({'pick': true})
       : jsonEncode({...app.toJson(), 'window': 0});
-  bind.mainSetPeerOption(id: id, key: _kPendingApp, value: value);
+  // Sync: the session window reads it as soon as it is told to connect.
+  bind.mainSetPeerOptionSync(id: id, key: _kPendingApp, value: value);
+}
+
+/// Asks for `app` (or the picker) on `id` and brings up the session to it.
+/// A session already open gets the request directly: connecting again would
+/// rebuild its page state, which resets its current display to the first one.
+Future<void> openAppOnPeer(String id,
+    {PeerAppInfo? app, required VoidCallback connect}) async {
+  requestOpenApp(id, app: app);
+  final res = await rustDeskWinManager.call(
+      WindowType.RemoteDesktop, kWindowEventActiveSession, id);
+  if (res.result != true) connect();
 }
 
 /// Opens the app asked for with `requestOpenApp`, once per request.
@@ -94,16 +108,21 @@ void applyPendingApp(FFI ffi, String id) {
     showToast(translate('app_mode_unsupported_tip'));
     return;
   }
-  try {
-    final m = jsonDecode(raw) as Map<String, dynamic>;
-    if (m['pick'] == true) {
-      showAppPicker(ffi);
-    } else {
-      openApp(ffi, PeerAppInfo.fromJson(m));
+  // The remote page dismisses every dialog when it rebuilds for the first
+  // image, so open ours after that frame.
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    try {
+      final m = jsonDecode(raw) as Map<String, dynamic>;
+      if (m['pick'] == true) {
+        showAppPicker(ffi);
+      } else {
+        openApp(ffi, PeerAppInfo.fromJson(m));
+      }
+    } catch (e) {
+      debugPrint('Failed to open the pending app: $e');
     }
-  } catch (e) {
-    debugPrint('Failed to open the pending app: $e');
-  }
+  });
+  WidgetsBinding.instance.scheduleFrame();
 }
 
 /// For a session that was already up when an app was asked for.
@@ -134,7 +153,7 @@ void openApp(FFI ffi, PeerAppInfo app) {
             child: CircularProgressIndicator(strokeWidth: 2.4)),
         const SizedBox(width: 16),
         Expanded(
-            child: Text(translate('Opening {}...').replaceAll('{}', app.name))),
+            child: Text(translate('Opening {${app.name}}...'))),
       ]),
       actions: [
         dialogButton('Cancel', onPressed: close, isOutline: true),
@@ -165,8 +184,7 @@ void handleAppModeEvent(FFI ffi, String name, Map<String, dynamic> evt) {
         msgBox(
             ffi.sessionId,
             'custom-nocancel-nook-hasclose',
-            translate('Failed to open {}')
-                .replaceAll('{}', opening?.name ?? ''),
+            translate('Failed to open {${opening?.name ?? ''}}'),
             error,
             '',
             ffi.dialogManager);
@@ -227,6 +245,16 @@ void exitAppMode(FFI ffi) {
     ffi.canvasModel.removeListener(state._sizeListener!);
   }
   _setWindowTitle(getWindowNameWithId(ffi.id));
+  // The app's display shows nothing but the app: go back to the main one.
+  final pi = ffi.ffiModel.pi;
+  final primary = pi.primaryDisplay >= 0 && pi.primaryDisplay < pi.displays.length
+      ? pi.primaryDisplay
+      : 0;
+  if (pi.currentDisplay == state.display &&
+      primary != state.display &&
+      primary < pi.displays.length) {
+    openMonitorInTheSameTab(primary, ffi, pi, recordSelection: false);
+  }
 }
 
 void _setWindowTitle(String title) {
@@ -450,10 +478,8 @@ class _PinnedAppsRowState extends State<PinnedAppsRow> {
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(12),
-          onTap: () {
-            requestOpenApp(a.peerId, app: a.app);
-            connect(context, a.peerId);
-          },
+          onTap: () => openAppOnPeer(a.peerId,
+              app: a.app, connect: () => connect(context, a.peerId)),
           child: Container(
             width: 180,
             padding: const EdgeInsets.all(10),
@@ -492,7 +518,7 @@ void showAppPicker(FFI ffi) {
   PeerAppInfo? selected;
   var pin = false;
   final title =
-      translate('Open app on {}').replaceAll('{}', _peerLabel(ffi));
+      translate('Open app on {${_peerLabel(ffi)}}');
   ffi.dialogManager.show((setState, close, context) {
     void open(PeerAppInfo app) {
       close();
@@ -535,7 +561,7 @@ void showAppPicker(FFI ffi) {
       contentBoxConstraints: const BoxConstraints(maxWidth: 560),
       content: SizedBox(
         width: 560,
-        height: 420,
+        height: (MediaQuery.of(context).size.height - 200).clamp(160.0, 420.0),
         child: Column(children: [
           TextField(
             controller: search,
@@ -601,9 +627,11 @@ void showAppPicker(FFI ffi) {
 /// and sent to the remote computer in one go. It stays open for the next one.
 void showDesktopDraft(FFI ffi) {
   final controller = TextEditingController();
+  final focus = FocusNode();
   Future<void> send({bool enter = false}) async {
     final text = controller.text;
     controller.clear();
+    focus.requestFocus();
     if (text.isNotEmpty) {
       await bind.sessionInputString(sessionId: ffi.sessionId, value: text);
     }
@@ -625,6 +653,7 @@ void showDesktopDraft(FFI ffi) {
           },
           child: TextField(
             controller: controller,
+            focusNode: focus,
             autofocus: true,
             minLines: 4,
             maxLines: 8,
@@ -643,5 +672,5 @@ void showDesktopDraft(FFI ffi) {
       ],
       onCancel: close,
     );
-  }, tag: 'app-mode-draft');
+  }, tag: 'app-mode-draft').whenComplete(focus.dispose);
 }
