@@ -524,9 +524,11 @@
           <h2>按钮带着名字，不再靠猜图标。</h2>
           <p>原来的工具栏是一排小图标，配色跟着本地主题走，盖在浅色的远程桌面上时不容易看清。新工具栏固定使用深色底，每个按钮下面都有文字。</p>
           <ul class="story-points">
-            <li>左侧的状态小标显示延迟和帧率，圆点按延迟变绿、黄、红；鼠标悬停可看速度、码率和编码格式，点一下打开质量监测。</li>
+            <li>左侧的状态小标显示走直连还是中继、延迟和帧率，圆点按延迟变绿、黄、红；鼠标悬停可看速度、码率和编码格式。点开小标可以把线路切成“只走中继”或切回“自动”，也能打开质量监测。</li>
             <li>多显示器的设备直接在工具栏上列出屏幕编号，点编号就能切换。</li>
             <li>“画质”菜单里直接选 30、60、90 或 120 帧，和画质档位分开设置，按设备保存；设置里也能单独设默认帧率。经公共服务器中继时最高 30 帧。</li>
+            <li>“显示”菜单里可以调对方电脑的扬声器音量或静音。静音只关掉对方的外放，你这边照样听得到；调低音量则两边都会变小。需要被控端是 Windows 并装了本版本。</li>
+            <li>在“设置 → 常规 → 键盘快捷键”里给“隐藏所有窗口（老板键）”设一个快捷键，在远程窗口里按下，RustDesk 的所有窗口一起最小化。</li>
             <li>窗口太窄放不下文字时，按钮只留图标，鼠标悬停仍有提示。</li>
             <li>标签栏里当前会话是一张圆角卡片，其余标签以细线分隔。</li>
           </ul>
@@ -535,7 +537,7 @@
           <div class="stage" role="img" aria-label="工具栏示意：窗口较宽时按钮带文字，窗口较窄时只显示图标">
             <span class="stage-label">窗口较宽时</span>
             <div class="bar">
-              <span class="bar-chip"><b>18 ms</b><small>60 fps</small></span>
+              <span class="bar-chip"><b>18 ms</b><small>直连 · 60 fps</small></span>
               <span class="bar-sep"></span>
               <span class="bar-seg"><i class="on">1</i><i>2</i></span>
               <span class="bar-btn"><svg class="ico"><use href="#i-control"/></svg><span>控制操作</span></span>
@@ -599,6 +601,8 @@
             <li>“连接时打开”按设备分别设置：上次使用的显示器、主显示器、某一块指定的显示器，或者所有显示器。</li>
             <li>默认是“上次使用的显示器”：上次在哪块屏幕上断开，下次就从哪块开始。</li>
             <li>这些设置只保存在控制端，被控端装的是官方版也能用。</li>
+            <li>隐私模式和虚拟显示器菜单里可以按设备勾选“连接时自动开启隐私模式”“连接时恢复虚拟显示器”，连上后自动打开隐私模式、插回上次用的虚拟显示器。</li>
+            <li>显示器菜单里的“其他屏的窗口”列出别的屏幕上开着的窗口，点一下就把它挪到正在看的这块屏幕上。需要被控端是 Windows 并装了本版本。</li>
           </ul>
         </div>
       </div>
@@ -789,7 +793,10 @@
           <h2>用手机控制电脑，按钮都在右手边。</h2>
           <p>手机版（安卓和 iOS）只用来控制别的设备：没有“共享屏幕”页，手机不会被别人连上。会话中的按钮收进右侧一条深色竖向工具栏，每个按钮都带文字，横屏时拇指就能够到。</p>
           <ul class="story-points">
-            <li>点“显示”从右侧滑出面板：显示器地图点一下就切换；“连接时打开”和“远程系统缩放”与电脑版一样，按设备保存。</li>
+            <li>点“显示”从右侧滑出面板：显示器地图点一下就切换；“连接时打开”和“远程系统缩放”与电脑版一样，按设备保存；其他屏的窗口和对方扬声器音量也在这里。</li>
+            <li>工具栏顶部显示走直连还是中继和延迟，点开可以切成“只走中继”。</li>
+            <li>“草稿”打开一个输入框：先用手机输入法（拼音、语音都行）把一段话打好，再一次发到电脑上，也可以“发送并回车”。</li>
+            <li>点击、长按、拖动时，触点处（鼠标模式下在光标处）出现圆圈；长按到触发右键时手机会震一下。</li>
             <li>显示方式、画质和帧率直接点选，当前选项用蓝色标出。</li>
             <li>工具栏可以收起成屏幕边上的小把手；弹出输入法时自动让开。</li>
             <li>可以和官方 RustDesk 同时安装，互不影响。</li>
@@ -810,9 +817,9 @@
           <p class="lede">pride7 版是个人维护的修改版本，与 RustDesk 官方无关。下面是它和官方版之间的关系。</p>
         </div>
         <div class="more-grid">
-          <article class="more-item"><span class="feature-icon" aria-hidden="true"><svg class="ico"><use href="#i-link"/></svg></span><h3>与官方版互通</h3><p>可以连接安装官方 RustDesk 的设备，对方也能连你。界面上的改动只需控制端安装本版本；“远程系统缩放”需要被控端也安装。</p></article>
+          <article class="more-item"><span class="feature-icon" aria-hidden="true"><svg class="ico"><use href="#i-link"/></svg></span><h3>与官方版互通</h3><p>可以连接安装官方 RustDesk 的设备，对方也能连你。界面上的改动只需控制端安装本版本；“远程系统缩放”、拉其他屏的窗口和调对方扬声器音量需要被控端也安装。</p></article>
           <article class="more-item"><span class="feature-icon" aria-hidden="true"><svg class="ico"><use href="#i-server"/></svg></span><h3>服务器</h3><p>默认使用 RustDesk 的公共服务器。官方现在要求控制端（电脑或手机）先登录：在“设置 → 账户 → 登录”用 Google 或 GitHub 账号免费登录，被控端暂时不需要。也可以在“设置 → 网络”里填写自建的服务器。</p></article>
-          <article class="more-item"><span class="feature-icon" aria-hidden="true"><svg class="ico"><use href="#i-shield"/></svg></span><h3>更新方式</h3><p>本版本不检查官方更新，不会被官方版本自动覆盖。有新版本时，回到本页下载并覆盖安装即可。</p></article>
+          <article class="more-item"><span class="feature-icon" aria-hidden="true"><svg class="ico"><use href="#i-shield"/></svg></span><h3>更新方式</h3><p>本版本不检查官方更新，不会被官方版本自动覆盖。电脑版的“关于”页和手机版的设置里可以检查本版本的更新，有新版本时下载并覆盖安装即可。</p></article>
           <article class="more-item"><span class="feature-icon" aria-hidden="true"><svg class="ico"><use href="#i-code"/></svg></span><h3>开源与声明</h3><p>基于 RustDesk 源代码修改，按 AGPL-3.0 开源，完整源代码在 GitHub。本版本的问题请不要反馈给 RustDesk 官方。</p></article>
         </div>
       </div>
