@@ -120,8 +120,6 @@
     .menu-item .radio { flex: none; width: 13px; height: 13px; border: 1.5px solid var(--bar-muted); border-radius: 50%; }
     .menu-item .radio.on { border-color: var(--blue-bright); background: radial-gradient(circle, var(--blue-bright) 0 3px, transparent 3.5px); }
     .menu-item .chev { margin-left: auto; color: var(--bar-muted); }
-    .menu-item .tick { flex: none; width: 13px; color: var(--blue-bright); font-size: 12px; font-weight: 700; text-align: center; }
-    @media (max-width: 900px) { .nav-links a[href="#apps"] { display: none; } }
     .menu-div { height: 1px; margin: 5px 4px; background: rgba(255, 255, 255, .09); }
 
     /* Hero application window */
@@ -383,9 +381,6 @@
     <symbol id="i-scale" viewBox="0 0 20 20"><path d="M4 16V4h12"/><path d="M8 12h3M8 12V9M16 16l-5-5"/><path d="M12.5 16H16v-3.5"/></symbol>
     <symbol id="i-memory" viewBox="0 0 20 20"><path d="M10 4.5a5.5 5.5 0 1 1-5.2 3.7"/><path d="M3.8 4.2l1 4 4-1"/><path d="M10 7.5V10l2 1.5"/></symbol>
     <symbol id="i-home" viewBox="0 0 20 20"><path d="M3.5 9.2L10 3.8l6.5 5.4V16a1 1 0 0 1-1 1h-3.3v-4.3H7.8V17H4.5a1 1 0 0 1-1-1z"/></symbol>
-    <symbol id="i-apps" viewBox="0 0 20 20"><path d="M4 4h2.6v2.6H4zM8.7 4h2.6v2.6H8.7zM13.4 4H16v2.6h-2.6zM4 8.7h2.6v2.6H4zM8.7 8.7h2.6v2.6H8.7zM13.4 8.7H16v2.6h-2.6zM4 13.4h2.6V16H4zM8.7 13.4h2.6V16H8.7zM13.4 13.4H16V16h-2.6z" fill="currentColor" stroke="none"/></symbol>
-    <symbol id="i-draft" viewBox="0 0 20 20"><path d="M3.5 5.5h9M3.5 9h9M3.5 12.5h5"/><path d="M11.5 16.5l.5-2.3 4-4 1.8 1.8-4 4z"/></symbol>
-    <symbol id="i-full" viewBox="0 0 20 20"><path d="M3.5 7.5v-4h4M12.5 3.5h4v4M16.5 12.5v4h-4M7.5 16.5h-4v-4"/></symbol>
   </svg>
 
   <header class="topbar">
@@ -398,7 +393,6 @@
         <a href="#scale">系统缩放</a>
         <a href="#home">主页</a>
         <a href="#android">手机</a>
-        <a href="#apps">应用模式</a>
         <a href="#notes">须知</a>
         <a class="nav-download" href="#download">下载</a>
       </div>
@@ -813,50 +807,6 @@
       </div>
     </section>
 
-    <section class="story" id="apps">
-      <div class="wrap story-grid">
-        <div class="story-copy">
-          <p class="eyebrow">New · App mode</p>
-          <h2>只打开对方的一个应用。</h2>
-          <p>在设备卡片的菜单里选“打开应用…”，从对方电脑上挑一个程序，比如微信。会话窗口里就只有这个程序，用起来像一个本机窗口。</p>
-          <ul class="story-points">
-            <li>被控端为它插上一块虚拟显示器，把程序挪过去并最大化；会话窗口只显示这块屏幕，标题换成“程序名 — 设备名”。</li>
-            <li>拖动窗口大小时，对方屏幕的分辨率跟着换成最接近的一档。</li>
-            <li>列表里先列正在运行的窗口，再列开始菜单里的程序，可以搜索。勾上“固定到主页”，以后在主页的“常用应用”里点一下就能打开。</li>
-            <li>工具栏换成精简版：应用菜单（切到对方的其他窗口、打开其他应用）、键盘、草稿、全屏、整个桌面和断开连接。</li>
-            <li>“草稿”可以先用本机输入法把一段中文打好，再一次发过去，也可以顺带按回车。</li>
-            <li>点“整个桌面”回到普通会话；断开连接后，虚拟显示器会被拔掉，程序回到原来的主屏。</li>
-            <li class="limit">需要被控端是 Windows 并装了本版本。应用商店版程序（如新版记事本）只有在运行时才会出现在列表里。</li>
-          </ul>
-        </div>
-        <div class="showcase">
-          <div class="stage" role="img" aria-label="应用模式示意：精简的工具栏，下面是打开的应用菜单">
-            <div class="bar">
-              <span class="bar-chip"><b>18 ms</b><small>直连 · 60 fps</small></span>
-              <span class="bar-sep"></span>
-              <span class="bar-btn on"><svg class="ico"><use href="#i-apps"/></svg><span>微信</span></span>
-              <span class="bar-btn"><svg class="ico"><use href="#i-keyboard"/></svg><span>键盘</span></span>
-              <span class="bar-btn"><svg class="ico"><use href="#i-draft"/></svg><span>草稿</span></span>
-              <span class="bar-btn"><svg class="ico"><use href="#i-full"/></svg><span>全屏</span></span>
-              <span class="bar-btn"><svg class="ico"><use href="#i-display"/></svg><span>整个桌面</span></span>
-              <span class="bar-sep"></span>
-              <span class="bar-btn danger"><svg class="ico"><use href="#i-close"/></svg><span>断开连接</span></span>
-            </div>
-            <div class="menu wide">
-              <div class="menu-item"><span class="tick">✓</span>微信</div>
-              <div class="menu-item"><span class="tick"></span>文件资源管理器 — 下载</div>
-              <div class="menu-item hover"><span class="tick"></span>打开其他应用…</div>
-              <div class="menu-div"></div>
-              <div class="menu-item"><span class="tick">✓</span>分辨率跟随窗口</div>
-              <div class="menu-item"><span class="tick">✓</span>固定到主页</div>
-              <div class="menu-div"></div>
-              <div class="menu-item"><span class="tick"></span>整个桌面</div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
     <section class="more" id="notes">
       <div class="wrap">
         <div class="intro-head">
@@ -867,7 +817,7 @@
           <p class="lede">pride7 版是个人维护的修改版本，与 RustDesk 官方无关。下面是它和官方版之间的关系。</p>
         </div>
         <div class="more-grid">
-          <article class="more-item"><span class="feature-icon" aria-hidden="true"><svg class="ico"><use href="#i-link"/></svg></span><h3>与官方版互通</h3><p>可以连接安装官方 RustDesk 的设备，对方也能连你。界面上的改动只需控制端安装本版本；“远程系统缩放”、拉其他屏的窗口、调对方扬声器音量和应用模式需要被控端也安装。</p></article>
+          <article class="more-item"><span class="feature-icon" aria-hidden="true"><svg class="ico"><use href="#i-link"/></svg></span><h3>与官方版互通</h3><p>可以连接安装官方 RustDesk 的设备，对方也能连你。界面上的改动只需控制端安装本版本；“远程系统缩放”、拉其他屏的窗口和调对方扬声器音量需要被控端也安装。</p></article>
           <article class="more-item"><span class="feature-icon" aria-hidden="true"><svg class="ico"><use href="#i-server"/></svg></span><h3>服务器</h3><p>默认使用 RustDesk 的公共服务器。官方现在要求控制端（电脑或手机）先登录：在“设置 → 账户 → 登录”用 Google 或 GitHub 账号免费登录，被控端暂时不需要。也可以在“设置 → 网络”里填写自建的服务器。</p></article>
           <article class="more-item"><span class="feature-icon" aria-hidden="true"><svg class="ico"><use href="#i-shield"/></svg></span><h3>更新方式</h3><p>本版本不检查官方更新，不会被官方版本自动覆盖。电脑版的“关于”页和手机版的设置里可以检查本版本的更新，有新版本时下载并覆盖安装即可。</p></article>
           <article class="more-item"><span class="feature-icon" aria-hidden="true"><svg class="ico"><use href="#i-code"/></svg></span><h3>开源与声明</h3><p>基于 RustDesk 源代码修改，按 AGPL-3.0 开源，完整源代码在 GitHub。本版本的问题请不要反馈给 RustDesk 官方。</p></article>
