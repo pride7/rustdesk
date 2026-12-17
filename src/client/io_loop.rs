@@ -2513,36 +2513,6 @@ impl<T: InvokeUiSession> Remote<T> {
                             .ui_handler
                             .pride7_event("peer_windows", &[("windows", &windows)]);
                     }
-                    Some(misc::Union::PeerApps(a)) => {
-                        let apps: Vec<_> = a
-                            .apps
-                            .iter()
-                            .map(|a| {
-                                serde_json::json!({
-                                    "name": a.name,
-                                    "path": a.path,
-                                    "shortcut": a.shortcut,
-                                    "window": a.window,
-                                    "title": a.title,
-                                })
-                            })
-                            .collect();
-                        let apps = serde_json::to_string(&apps).unwrap_or_default();
-                        self.handler
-                            .ui_handler
-                            .pride7_event("peer_apps", &[("apps", &apps)]);
-                    }
-                    Some(misc::Union::AppOpened(o)) => {
-                        self.handler.ui_handler.pride7_event(
-                            "app_opened",
-                            &[
-                                ("display", &o.display.to_string()),
-                                ("window", &o.window.to_string()),
-                                ("title", &o.title),
-                                ("error", &o.error),
-                            ],
-                        );
-                    }
                     Some(misc::Union::SpeakerVolume(v)) => {
                         self.handler.ui_handler.pride7_event(
                             "speaker_volume",

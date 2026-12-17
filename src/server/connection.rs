@@ -2090,7 +2090,6 @@ impl Connection<'_> {
             platform_additions.insert("support_display_scale".into(), json!(true));
             platform_additions.insert("support_window_pull".into(), json!(true));
             platform_additions.insert("support_speaker_volume".into(), json!(true));
-            platform_additions.insert("support_app_mode".into(), json!(true));
         }
         #[cfg(target_os = "macos")]
         {
@@ -4208,18 +4207,6 @@ impl Connection<'_> {
                             self.set_speaker_volume(&v).await;
                         }
                     }
-                    #[cfg(windows)]
-                    Some(misc::Union::GetPeerApps(_)) => {
-                        if !self.view_camera {
-                            self.send_peer_apps().await;
-                        }
-                    }
-                    #[cfg(windows)]
-                    Some(misc::Union::OpenApp(o)) => {
-                        if !self.view_camera {
-                            self.open_app(o);
-                        }
-                    }
                     Some(misc::Union::AutoAdjustFps(fps)) => video_service::VIDEO_QOS
                         .lock()
                         .unwrap()
@@ -5182,63 +5169,6 @@ impl Connection<'_> {
         let mut msg = Message::new();
         msg.set_misc(misc);
         self.send(msg).await;
-    }
-
-    // Not in upstream RustDesk, see `win_app_mode`. Opening programs is
-    // control, so it needs the keyboard permission.
-    #[cfg(windows)]
-    async fn send_peer_apps(&mut self) {
-        if !self.keyboard {
-            return;
-        }
-        let apps = tokio::task::spawn_blocking(crate::platform::win_app_mode::list)
-            .await
-            .unwrap_or_default();
-        let mut misc = Misc::new();
-        misc.set_peer_apps(PeerApps {
-            apps,
-            ..Default::default()
-        });
-        let mut msg = Message::new();
-        msg.set_misc(misc);
-        self.send(msg).await;
-    }
-
-    // Starting a program and plugging a display in take seconds, so it runs
-    // on a thread of its own and answers from there.
-    #[cfg(windows)]
-    fn open_app(&self, o: OpenApp) {
-        if !self.keyboard {
-            return;
-        }
-        let mut inner = self.inner.clone();
-        std::thread::spawn(move || {
-            let app = o.app.unwrap_or_default();
-            let opened = match crate::platform::win_app_mode::open(
-                &app,
-                display_service::get_sync_displays,
-            ) {
-                Ok((display, window, title)) => AppOpened {
-                    display,
-                    window,
-                    title,
-                    ..Default::default()
-                },
-                Err(e) => {
-                    log::warn!("Failed to open {}: {}", app.name, e);
-                    AppOpened {
-                        display: -1,
-                        error: e.to_string(),
-                        ..Default::default()
-                    }
-                }
-            };
-            let mut misc = Misc::new();
-            misc.set_app_opened(opened);
-            let mut msg = Message::new();
-            msg.set_misc(misc);
-            inner.send(Arc::new(msg));
-        });
     }
 
     pub async fn handle_voice_call(&mut self, accepted: bool) {

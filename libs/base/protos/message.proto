@@ -640,39 +640,6 @@ message SpeakerVolume {
   bool muted = 2;
 }
 
-// Not in upstream RustDesk. App mode: the controller shows one program of a
-// Windows peer, alone on a virtual display of its own. A peer that supports
-// it sets "support_app_mode" in PeerInfo.platform_additions.
-message PeerApp {
-  string name = 1;
-  // The program, for finding its windows.
-  string path = 2;
-  // The Start menu shortcut that starts it, if any.
-  string shortcut = 3;
-  // An open window of it, 0 for none.
-  int64 window = 4;
-  string title = 5;
-}
-
-message PeerApps {
-  repeated PeerApp apps = 1;
-}
-
-// Shows `app.window`, else a window of `app.path`, else starts the program
-// first; answered with `AppOpened`.
-message OpenApp {
-  PeerApp app = 1;
-}
-
-message AppOpened {
-  // Index in PeerInfo.displays of the display the program is on, -1 when it
-  // could not be opened.
-  int32 display = 1;
-  int64 window = 2;
-  string title = 3;
-  string error = 4;
-}
-
 message SwitchDisplay {
   int32 display = 1;
   sint32 x = 2;
@@ -951,10 +918,6 @@ message Misc {
     MoveWindowToDisplay move_window_to_display = 1004;
     SpeakerVolume change_speaker_volume = 1005;
     SpeakerVolume speaker_volume = 1006;
-    bool get_peer_apps = 1007;
-    PeerApps peer_apps = 1008;
-    OpenApp open_app = 1009;
-    AppOpened app_opened = 1010;
   }
 }
 

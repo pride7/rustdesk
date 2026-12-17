@@ -797,16 +797,6 @@ class RustdeskImpl {
     throw UnimplementedError("sessionMoveWindowToDisplay");
   }
 
-  Future<void> sessionGetPeerApps(
-      {required UuidValue sessionId, dynamic hint}) {
-    throw UnimplementedError("sessionGetPeerApps");
-  }
-
-  Future<void> sessionOpenApp(
-      {required UuidValue sessionId, required String app, dynamic hint}) {
-    throw UnimplementedError("sessionOpenApp");
-  }
-
   Future<void> sessionSetSpeakerVolume(
       {required UuidValue sessionId,
       required int volume,

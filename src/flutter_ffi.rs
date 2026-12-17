@@ -1003,20 +1003,6 @@ pub fn session_get_peer_windows(session_id: SessionID) {
     }
 }
 
-pub fn session_get_peer_apps(session_id: SessionID) {
-    if let Some(session) = sessions::get_session_by_session_id(&session_id) {
-        session.get_peer_apps();
-    }
-}
-
-/// Opens a program of a Windows peer in app mode; `app` is the JSON of a
-/// `PeerApp`.
-pub fn session_open_app(session_id: SessionID, app: String) {
-    if let Some(session) = sessions::get_session_by_session_id(&session_id) {
-        session.open_app(&app);
-    }
-}
-
 /// Moves a window of a Windows peer to `display`. Window handles fit in 32
 /// bits; the id is sign-extended back.
 pub fn session_move_window_to_display(session_id: SessionID, window: i32, display: i32) {

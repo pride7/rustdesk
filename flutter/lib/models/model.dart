@@ -27,7 +27,6 @@ import 'package:flutter_hbb/models/state_model.dart';
 import 'package:flutter_hbb/models/desktop_render_texture.dart';
 import 'package:flutter_hbb/models/terminal_model.dart';
 import 'package:flutter_hbb/common/shared_state.dart';
-import 'package:flutter_hbb/common/widgets/app_mode.dart';
 import 'package:flutter_hbb/common/widgets/connect_restore.dart';
 import 'package:flutter_hbb/common/widgets/peer_extras.dart';
 import 'package:flutter_hbb/utils/multi_window_manager.dart';
@@ -403,10 +402,6 @@ class FfiModel with ChangeNotifier {
       } else if (name == 'peer_windows' || name == 'speaker_volume') {
         if (parent.target != null) {
           handlePeerExtrasEvent(parent.target!, name, evt);
-        }
-      } else if (name == 'peer_apps' || name == 'app_opened') {
-        if (parent.target != null) {
-          handleAppModeEvent(parent.target!, name, evt);
         }
       } else if (name == 'update_block_input_state') {
         updateBlockInputState(evt, peerId);
@@ -4436,7 +4431,6 @@ class FFI {
         for (final cb in imageModel.callbacksOnFirstImage) {
           cb(id);
         }
-        applyPendingApp(this, id);
       } finally {
         _applyPendingMonitorRestore();
       }

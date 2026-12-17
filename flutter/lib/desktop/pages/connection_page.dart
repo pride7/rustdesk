@@ -15,7 +15,6 @@ import 'package:flutter_hbb/models/peer_model.dart';
 
 import '../../common.dart';
 import '../../common/formatter/id_formatter.dart';
-import '../../common/widgets/app_mode.dart';
 import '../../common/widgets/peer_tab_page.dart';
 import '../../common/widgets/autocomplete.dart';
 import '../../models/platform_model.dart';
@@ -349,7 +348,6 @@ class _ConnectionPageState extends State<ConnectionPage>
       children: [
         _buildRemoteIDTextField(context).marginOnly(top: 24, right: 24),
         SizedBox(height: 24),
-        const PinnedAppsRow(),
         Expanded(child: PeerTabPage()),
       ],
     ).paddingOnly(left: 24.0);
