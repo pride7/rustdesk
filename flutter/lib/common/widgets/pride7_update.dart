@@ -9,7 +9,7 @@ import 'package:flutter_hbb/utils/http_service.dart' as http;
 import 'package:url_launcher/url_launcher_string.dart';
 
 /// The release this build belongs to. Bump it with every pride7 release.
-const String kPride7Release = 'v1.5.5-pride7.6';
+const String kPride7Release = 'v1.5.5-pride7.7';
 const String kPride7ReleasesPage =
     'https://github.com/pride7/rustdesk/releases/latest';
 const String _latestReleaseApi =
