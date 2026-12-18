@@ -860,5 +860,6 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("No windows on other displays", "На других экранах нет окон"),
         ("Remote speakers", "Динамики удалённого компьютера"),
         ("No speakers found", "Динамики не найдены"),
+        ("Download (China mirror)", "Скачать (зеркало в Китае)"),
     ].iter().cloned().collect();
 }
