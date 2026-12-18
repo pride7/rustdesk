@@ -14,6 +14,78 @@ const String kPride7ReleasesPage =
     'https://github.com/pride7/rustdesk/releases/latest';
 const String _latestReleaseApi =
     'https://api.github.com/repos/pride7/rustdesk/releases/latest';
+// A copy of the latest release on a server in mainland China, where GitHub
+// downloads are slow. It syncs from GitHub, so it can lag behind by a release.
+const String _mirrorBase = 'https://117.72.222.17/pride7';
+
+class _Release {
+  final String tag;
+  final String notes;
+  final String page;
+  // This platform's package on the mirror.
+  final String? mirrorDownload;
+  const _Release(this.tag, this.notes, this.page, [this.mirrorDownload]);
+}
+
+String? _packageSuffix() {
+  if (isWindows) return '-install.exe';
+  if (isMacOS) return '.dmg';
+  if (isAndroid) return '.apk';
+  if (isIOS) return '.ipa';
+  return null;
+}
+
+Future<_Release?> _latestFromGitHub() async {
+  try {
+    final resp = await http.get(Uri.parse(_latestReleaseApi),
+        // GitHub refuses API requests without a User-Agent.
+        headers: {
+          'Accept': 'application/vnd.github+json',
+          'User-Agent': 'RustDesk-pride7',
+        });
+    if (resp.statusCode != 200) {
+      debugPrint('pride7 update check: HTTP ${resp.statusCode}');
+      return null;
+    }
+    final body = json.decode(utf8.decode(resp.bodyBytes));
+    final tag = body['tag_name'] as String?;
+    if (tag == null) return null;
+    return _Release(tag, (body['body'] as String?) ?? '',
+        (body['html_url'] as String?) ?? kPride7ReleasesPage);
+  } catch (e) {
+    debugPrint('pride7 update check failed: $e');
+    return null;
+  }
+}
+
+Future<_Release?> _latestFromMirror() async {
+  try {
+    final resp = await http.get(Uri.parse('$_mirrorBase/latest.json'),
+        headers: {'Cache-Control': 'no-cache'});
+    if (resp.statusCode != 200) {
+      debugPrint('pride7 mirror check: HTTP ${resp.statusCode}');
+      return null;
+    }
+    final body = json.decode(utf8.decode(resp.bodyBytes));
+    final tag = body['tag'] as String?;
+    if (tag == null) return null;
+    final suffix = _packageSuffix();
+    String? download;
+    for (final asset in (body['assets'] as List?) ?? const []) {
+      final name = asset['name'] as String? ?? '';
+      final path = asset['path'] as String?;
+      if (suffix != null && path != null && name.endsWith(suffix)) {
+        download = '$_mirrorBase/$path';
+        break;
+      }
+    }
+    return _Release(tag, (body['notes'] as String?) ?? '',
+        (body['page'] as String?) ?? kPride7ReleasesPage, download);
+  } catch (e) {
+    debugPrint('pride7 mirror check failed: $e');
+    return null;
+  }
+}
 
 /// [major, minor, patch, pride7 number] of a tag like v1.5.5-pride7.6.
 List<int>? _releaseOrder(String tag) {
@@ -44,27 +116,17 @@ bool _isNewer(String tag, String than) {
 
 Future<void> checkPride7Update(OverlayDialogManager dialogManager) async {
   dialogManager.showLoading(translate('Checking for updates...'));
-  String? tag;
-  String notes = '';
-  String page = kPride7ReleasesPage;
-  try {
-    final resp = await http.get(Uri.parse(_latestReleaseApi),
-        // GitHub refuses API requests without a User-Agent.
-        headers: {
-          'Accept': 'application/vnd.github+json',
-          'User-Agent': 'RustDesk-pride7',
-        });
-    if (resp.statusCode == 200) {
-      final body = json.decode(utf8.decode(resp.bodyBytes));
-      tag = body['tag_name'] as String?;
-      notes = (body['body'] as String?) ?? '';
-      page = (body['html_url'] as String?) ?? page;
-    } else {
-      debugPrint('pride7 update check: HTTP ${resp.statusCode}');
-    }
-  } catch (e) {
-    debugPrint('pride7 update check failed: $e');
+  final found = await Future.wait([_latestFromGitHub(), _latestFromMirror()]);
+  final mirror = found[1];
+  var latest = found[0];
+  if (mirror != null && (latest == null || !_isNewer(latest.tag, mirror.tag))) {
+    latest = mirror;
   }
+  final String? tag = latest?.tag;
+  final String notes = latest?.notes ?? '';
+  final String page = latest?.page ?? kPride7ReleasesPage;
+  final String? mirrorDownload =
+      identical(latest, mirror) ? mirror?.mirrorDownload : null;
   dialogManager.dismissAll();
 
   final newer = tag != null && _isNewer(tag, kPride7Release);
@@ -92,12 +154,20 @@ Future<void> checkPride7Update(OverlayDialogManager dialogManager) async {
       actions: [
         if (newer) dialogButton('Cancel', onPressed: close, isOutline: true),
         if (newer)
-          dialogButton('Download', onPressed: () {
+          dialogButton(
+              mirrorDownload == null
+                  ? 'Download'
+                  : '${translate('Download')} (GitHub)', onPressed: () {
             close();
             launchUrlString(page, mode: LaunchMode.externalApplication);
-          })
-        else
-          dialogButton('OK', onPressed: close),
+          }),
+        if (newer && mirrorDownload != null)
+          dialogButton('Download (China mirror)', onPressed: () {
+            close();
+            launchUrlString(mirrorDownload,
+                mode: LaunchMode.externalApplication);
+          }),
+        if (!newer) dialogButton('OK', onPressed: close),
       ],
       onSubmit: close,
       onCancel: close,
