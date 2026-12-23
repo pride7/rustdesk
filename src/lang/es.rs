@@ -861,5 +861,14 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Remote speakers", "Altavoces remotos"),
         ("No speakers found", "No se encontraron altavoces"),
         ("Download (China mirror)", "Descargar (espejo en China)"),
+        ("Devices", "Dispositivos"),
+        ("All devices", "Todos los dispositivos"),
+        ("Connect by ID", "Introduce un ID para conectar"),
+        ("Enter desktop", "Entrar al escritorio"),
+        ("File transfer", "Transferencia de archivos"),
+        ("View only", "Solo ver"),
+        ("Port forwarding", "Reenvío de puertos"),
+        ("Online", "En línea"),
+        ("Offline", "Sin conexión"),
     ].iter().cloned().collect();
 }
