@@ -693,7 +693,15 @@ fn should_block_relative_mouse_shortcut(key: Key, is_press: bool) -> bool {
 // computer, so the keys that switch between windows are for this computer.
 #[cfg(any(target_os = "windows", target_os = "macos"))]
 fn stays_local(key: Key) -> bool {
+    #[cfg(target_os = "windows")]
     let meta = rdev::get_modifier(Key::MetaLeft) || rdev::get_modifier(Key::MetaRight);
+    #[cfg(target_os = "macos")]
+    let meta = {
+        let modifiers = MODIFIERS_STATE.lock().unwrap();
+        [Key::MetaLeft, Key::MetaRight]
+            .iter()
+            .any(|k| modifiers.get(k).copied().unwrap_or(false))
+    };
     #[cfg(target_os = "windows")]
     let local = meta
         || matches!(key, Key::MetaLeft | Key::MetaRight)
