@@ -2113,6 +2113,7 @@ impl Connection<'_> {
             platform_additions.insert("support_window_pull".into(), json!(true));
             platform_additions.insert("support_speaker_volume".into(), json!(true));
             platform_additions.insert("support_app_window".into(), json!(true));
+            platform_additions.insert("support_app_background".into(), json!(true));
         }
         #[cfg(target_os = "macos")]
         {
@@ -2661,7 +2662,7 @@ impl Connection<'_> {
     fn input_key(&self, msg: KeyEvent, press: bool) {
         #[cfg(windows)]
         if let Some(session) = &self.app_window_session {
-            if !session.accept_key(msg.down || press) {
+            if !session.accept_key(&msg, press) {
                 return;
             }
         }
@@ -4292,6 +4293,12 @@ impl Connection<'_> {
                     Some(misc::Union::ResizeAppWindow(size)) => {
                         if let Some(session) = self.app_window_session() {
                             session.resize(size);
+                        }
+                    }
+                    #[cfg(windows)]
+                    Some(misc::Union::AppWindowBackground(on)) => {
+                        if let Some(session) = self.app_window_session() {
+                            session.set_background(on);
                         }
                     }
                     Some(misc::Union::AutoAdjustFps(fps)) => video_service::VIDEO_QOS

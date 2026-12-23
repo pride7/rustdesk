@@ -688,6 +688,10 @@ message AppWindowState {
     Minimized = 3;
     Closed = 4;
     Failed = 5;
+    // Something is not possible in the background mode, `error` says what:
+    // "click", "drop", or "same_program" while the other person works in
+    // another window of the program. It comes in addition to the others.
+    NotInBackground = 6;
   }
   State state = 1;
   string title = 2;
@@ -978,6 +982,10 @@ message Misc {
     OpenAppWindow open_app_window = 1013;
     AppWindowSize resize_app_window = 1014;
     AppWindowState app_window_state = 1015;
+    // Works in the app window without the peer's mouse and keyboard, for
+    // another person who uses the peer meanwhile. A peer that supports it sets
+    // "support_app_background" in PeerInfo.platform_additions.
+    bool app_window_background = 1016;
     // The desktop wallpaper as a small JPEG, empty when there is none.
     bool get_wallpaper = 1020;
     bytes wallpaper = 1021;

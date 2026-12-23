@@ -933,5 +933,15 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Access mode", "访问模式"),
         ("Connection approval", "连接确认方式"),
         ("Password type", "密码类型"),
+        ("Background mode", "后台模式"),
+        ("app_background_off_tip", "使用应用时，不占用对方的鼠标和键盘"),
+        ("app_background_on_tip", "对方的鼠标和键盘不受影响。点击后恢复用真实鼠标键盘操作这个应用。"),
+        ("The other person can keep working", "对方可以继续工作"),
+        ("app_background_tip", "应用在对方的窗口后面运行，不占用对方的鼠标和键盘。应用的菜单和对话框仍会显示在对方屏幕上，剪贴板也是共用的。"),
+        ("This only reacts to the real mouse", "这里只响应真实鼠标"),
+        ("Items cannot be dragged in the background mode", "后台模式下不能拖动项目"),
+        ("The other person is using the same program now", "对方正在用同一个程序"),
+        ("Try again when they are done with it", "等对方用完再试"),
+        ("Use the real mouse", "改用真实鼠标"),
     ].iter().cloned().collect();
 }

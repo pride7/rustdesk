@@ -1711,6 +1711,9 @@ impl<T: InvokeUiSession> Session<T> {
                 ..Default::default()
             }),
             "resize_app_window" => misc.set_resize_app_window(size),
+            "app_window_background" => {
+                misc.set_app_window_background(v["on"].as_bool().unwrap_or_default())
+            }
             "get_wallpaper" => misc.set_get_wallpaper(true),
             other => {
                 log::error!("Unknown command: {}", other);

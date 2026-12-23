@@ -17,6 +17,12 @@ pub mod win_app_list;
 pub mod win_app_window;
 
 #[cfg(windows)]
+mod win_background_elements;
+
+#[cfg(windows)]
+pub mod win_background_input;
+
+#[cfg(windows)]
 pub mod win_device;
 
 #[cfg(windows)]

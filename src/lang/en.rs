@@ -300,5 +300,8 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("draft_desktop_tip", "Type it here with this computer's input method, then send it in one go"),
         ("app_window_paused_tip", "The app shows again by itself when that is over. Open the whole desktop to deal with it."),
         ("app_window_unsupported_tip", "The remote device cannot show a single app. It needs Windows with a pride7 build that can."),
+        ("app_background_off_tip", "Work in the app without taking the other person's mouse and keyboard"),
+        ("app_background_on_tip", "The other person's mouse and keyboard are left alone. Click to use them for the app again."),
+        ("app_background_tip", "The app works behind their windows, without their mouse and keyboard. Its menus and dialogs still show on their screen, and you share the clipboard."),
     ].iter().cloned().collect();
 }

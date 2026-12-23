@@ -1158,7 +1158,10 @@ class _ImagePaintState extends State<ImagePaint> {
 
           return MouseRegion(
               cursor: cursorOverImage.isTrue
-                  ? c.cursorEmbedded
+                  // The peer's cursor is the one of who works there.
+                  ? appWindowOf(widget.ffi)?.background.isTrue ?? false
+                      ? SystemMouseCursors.basic
+                      : c.cursorEmbedded
                       ? SystemMouseCursors.none
                       // Hide cursor when relative mouse mode is active
                       : widget.ffi.inputModel.relativeMouseMode.value

@@ -24,6 +24,11 @@ enum AppWindowPhase {
   unsupported,
 }
 
+/// What the card about the background mode says.
+enum AppBackgroundEvent { on, click, drop, sameProgram }
+
+const _kOptionBackground = 'app-window-background';
+
 class AppWindowModel {
   final FFI ffi;
   // The app shown, or to be opened. Null until the user has picked one.
@@ -34,6 +39,10 @@ class AppWindowModel {
   final apps = Rxn<List<PeerAppInfo>>();
   final title = ''.obs;
   final error = ''.obs;
+  // The mouse and keyboard of the peer are left to someone who works there.
+  final background = false.obs;
+  final notice = Rxn<AppBackgroundEvent>();
+  Timer? _noticeTimer;
   Size? _sentSize;
   Timer? _resizeTimer;
 
@@ -58,6 +67,7 @@ class AppWindowModel {
 
   void dispose() {
     _resizeTimer?.cancel();
+    _noticeTimer?.cancel();
     ffi.canvasModel.removeListener(_onCanvasChanged);
   }
 
@@ -69,12 +79,35 @@ class AppWindowModel {
       bind.sessionClose(sessionId: ffi.sessionId);
       return;
     }
+    background.value = supportsBackground &&
+        bind.mainGetPeerOptionSync(id: ffi.id, key: _kOptionBackground) == 'Y';
+    if (background.value) _sendBackground();
     final app = current.value;
     if (app == null) {
       pick();
     } else {
       open(app);
     }
+  }
+
+  bool get supportsBackground =>
+      ffi.ffiModel.pi.platformAdditions['support_app_background'] == true;
+
+  void setBackground(bool on) {
+    background.value = on;
+    bind.mainSetPeerOptionSync(
+        id: ffi.id, key: _kOptionBackground, value: on ? 'Y' : '');
+    _sendBackground();
+    _notify(on ? AppBackgroundEvent.on : null);
+  }
+
+  void _sendBackground() =>
+      _send({'command': 'app_window_background', 'on': background.value});
+
+  void _notify(AppBackgroundEvent? event) {
+    _noticeTimer?.cancel();
+    notice.value = event;
+    _noticeTimer = Timer(const Duration(seconds: 8), () => notice.value = null);
   }
 
   void open(PeerAppInfo app) {
@@ -144,6 +177,15 @@ class AppWindowModel {
       case 'Failed':
         phase.value = AppWindowPhase.failed;
         error.value = evt['error'] as String? ?? '';
+        break;
+      case 'NotInBackground':
+        // It may have been on its way when the mode was turned off.
+        if (background.isFalse) break;
+        _notify(evt['error'] == 'drop'
+            ? AppBackgroundEvent.drop
+            : evt['error'] == 'same_program'
+                ? AppBackgroundEvent.sameProgram
+                : AppBackgroundEvent.click);
         break;
     }
   }

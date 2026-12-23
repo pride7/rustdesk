@@ -933,5 +933,15 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Access mode", "Zugriffsmodus"),
         ("Connection approval", "Verbindungsbestätigung"),
         ("Password type", "Passworttyp"),
+        ("Background mode", "Hintergrundmodus"),
+        ("app_background_off_tip", "In der App arbeiten, ohne Maus und Tastatur der anderen Person zu belegen"),
+        ("app_background_on_tip", "Maus und Tastatur der anderen Person bleiben frei. Klicken, um sie wieder für die App zu verwenden."),
+        ("The other person can keep working", "Die andere Person kann weiterarbeiten"),
+        ("app_background_tip", "Die App läuft hinter den Fenstern der anderen Person, ohne deren Maus und Tastatur. Menüs und Dialoge erscheinen weiterhin auf deren Bildschirm, und die Zwischenablage wird geteilt."),
+        ("This only reacts to the real mouse", "Das reagiert nur auf die echte Maus"),
+        ("Items cannot be dragged in the background mode", "Im Hintergrundmodus lassen sich keine Elemente ziehen"),
+        ("The other person is using the same program now", "Die andere Person benutzt gerade dasselbe Programm"),
+        ("Try again when they are done with it", "Versuchen Sie es erneut, wenn sie fertig ist"),
+        ("Use the real mouse", "Echte Maus verwenden"),
     ].iter().cloned().collect();
 }

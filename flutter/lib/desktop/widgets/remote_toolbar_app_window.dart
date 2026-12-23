@@ -10,6 +10,20 @@ List<Widget> _appWindowToolbarItems(
     _QualityStatusChip(ffi: ffi, isHorizontal: isHorizontal),
     _BarDivider(isHorizontal: isHorizontal),
     _AppMenu(ffi: ffi, model: model),
+    if (model.supportsBackground)
+      Obx(() {
+        final on = model.background.isTrue;
+        return _IconMenuButton(
+          label: translate('Background mode'),
+          icon: Icon(Icons.flip_to_back,
+              size: _BarStyle.iconSize,
+              color: on ? _BarStyle.accent : _BarStyle.foreground),
+          tooltip: on ? 'app_background_on_tip' : 'app_background_off_tip',
+          onPressed: () => model.setBackground(!on),
+          color: _ToolbarTheme.blueColor,
+          hoverColor: _ToolbarTheme.hoverBlueColor,
+        );
+      }),
     _QualityMenu(id: id, ffi: ffi),
     _KeyboardMenu(id: id, ffi: ffi),
     _IconMenuButton(
