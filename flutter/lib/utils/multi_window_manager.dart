@@ -18,6 +18,7 @@ enum WindowType {
   ViewCamera,
   PortForward,
   Terminal,
+  AppWindow,
   Unknown
 }
 
@@ -36,6 +37,8 @@ extension Index on int {
         return WindowType.PortForward;
       case 5:
         return WindowType.Terminal;
+      case 6:
+        return WindowType.AppWindow;
       default:
         return WindowType.Unknown;
     }
@@ -65,6 +68,7 @@ class RustDeskMultiWindowManager {
   final List<int> _viewCameraWindows = List.empty(growable: true);
   final List<int> _portForwardWindows = List.empty(growable: true);
   final List<int> _terminalWindows = List.empty(growable: true);
+  final List<int> _appWindows = List.empty(growable: true);
 
   moveTabToNewWindow(int windowId, String peerId, String sessionId,
       WindowType windowType) async {
@@ -399,6 +403,36 @@ class RustDeskMultiWindowManager {
     return MultiWindowCallResult(windowId, null);
   }
 
+  /// Not in upstream RustDesk. Every app of a peer has a window of its own;
+  /// without an `app` the user picks one in it.
+  Future<void> newAppWindow(String remoteId,
+      {Map<String, dynamic>? app, bool forceRelay = false}) async {
+    if (kWindowId != null) {
+      await DesktopMultiWindow.invokeMethod(kMainWindowId,
+          kWindowEventNewAppWindow, jsonEncode([remoteId, app, forceRelay]));
+      return;
+    }
+    final open = _appWindows.where(_activeWindows.contains).toList();
+    for (final windowId in open) {
+      if (await DesktopMultiWindow.invokeMethod(
+              windowId,
+              kWindowEventActiveSession,
+              jsonEncode({'id': remoteId, 'path': app?['path'] ?? ''})) ==
+          true) {
+        return;
+      }
+    }
+    final msg = jsonEncode({
+      'type': WindowType.AppWindow.index,
+      'id': remoteId,
+      'app': app,
+      'forceRelay': forceRelay,
+      'others': open.length,
+    });
+    await _newSession(false, WindowType.AppWindow, kWindowEventNewAppWindow,
+        remoteId, _appWindows, msg);
+  }
+
   Future<MultiWindowCallResult> call(
       WindowType type, String methodName, dynamic args) async {
     final wnds = _findWindowsByType(type);
@@ -431,6 +465,8 @@ class RustDeskMultiWindowManager {
         return _portForwardWindows;
       case WindowType.Terminal:
         return _terminalWindows;
+      case WindowType.AppWindow:
+        return _appWindows;
       case WindowType.Unknown:
         break;
     }
@@ -455,6 +491,10 @@ class RustDeskMultiWindowManager {
         break;
       case WindowType.Terminal:
         _terminalWindows.clear();
+        break;
+      case WindowType.AppWindow:
+        _appWindows.clear();
+        break;
       case WindowType.Unknown:
         break;
     }

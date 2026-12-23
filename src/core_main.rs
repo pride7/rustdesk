@@ -740,6 +740,12 @@ pub fn core_main() -> Option<CoreMainAction> {
                 crate::whiteboard::run();
             }
             return None;
+        } else if args[0] == "--app-window" {
+            #[cfg(windows)]
+            if let Err(e) = crate::platform::win_app_capture::run_helper(&args[1..]) {
+                log::error!("Failed to capture the app window: {}", e);
+            }
+            return None;
         } else if args[0] == "-gtk-sudo" {
             // rustdesk service kill `rustdesk --` processes
             #[cfg(target_os = "linux")]

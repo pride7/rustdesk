@@ -2513,6 +2513,40 @@ impl<T: InvokeUiSession> Remote<T> {
                             .ui_handler
                             .pride7_event("peer_windows", &[("windows", &windows)]);
                     }
+                    Some(misc::Union::AppWindows(a)) => {
+                        let apps: Vec<_> = a
+                            .targets
+                            .iter()
+                            .map(|a| {
+                                serde_json::json!({
+                                    "name": a.name,
+                                    "path": a.path,
+                                    "shortcut": a.shortcut,
+                                    "window": a.window,
+                                    "title": a.title,
+                                })
+                            })
+                            .collect();
+                        let apps = serde_json::to_string(&apps).unwrap_or_default();
+                        self.handler
+                            .ui_handler
+                            .pride7_event("app_windows", &[("apps", &apps)]);
+                    }
+                    Some(misc::Union::AppWindowState(s)) => {
+                        self.handler.ui_handler.pride7_event(
+                            "app_window_state",
+                            &[
+                                ("state", &format!("{:?}", s.state.enum_value_or_default())),
+                                ("title", &s.title),
+                                ("error", &s.error),
+                            ],
+                        );
+                    }
+                    Some(misc::Union::Wallpaper(jpeg)) => {
+                        self.handler
+                            .ui_handler
+                            .pride7_event("wallpaper", &[("jpeg", &crate::encode64(&jpeg))]);
+                    }
                     Some(misc::Union::SpeakerVolume(v)) => {
                         self.handler.ui_handler.pride7_event(
                             "speaker_volume",
@@ -2527,6 +2561,10 @@ impl<T: InvokeUiSession> Remote<T> {
                 Some(message::Union::TestDelay(t)) => {
                     self.handler.handle_test_delay(t, peer).await;
                 }
+                #[cfg(feature = "flutter")]
+                Some(message::Union::AudioFrame(_))
+                    if self.handler.lc.read().unwrap().app_window
+                        && !crate::flutter::sessions::app_window_plays_audio(&self.handler.lc) => {}
                 Some(message::Union::AudioFrame(frame)) => {
                     if !self.handler.lc.read().unwrap().disable_audio.v {
                         self.audio_sender

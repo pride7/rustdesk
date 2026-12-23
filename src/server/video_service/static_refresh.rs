@@ -194,7 +194,7 @@ impl<'a> StaticRefresh<'a> {
             quality,
             self.hardware_backend,
         ));
-        if !self.source.is_monitor()
+        if self.source.is_camera()
             || self.codec_format == CodecFormat::AV1
             || !self.source_ready
             || (self.repeat_failures >= MAX_REPEAT_FAILURES

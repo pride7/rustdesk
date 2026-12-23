@@ -29,6 +29,7 @@ import 'package:flutter_hbb/models/terminal_model.dart';
 import 'package:flutter_hbb/common/shared_state.dart';
 import 'package:flutter_hbb/common/widgets/connect_restore.dart';
 import 'package:flutter_hbb/common/widgets/peer_extras.dart';
+import 'package:flutter_hbb/models/app_window_model.dart';
 import 'package:flutter_hbb/utils/multi_window_manager.dart';
 import 'package:flutter_hbb/utils/http_service.dart' as http;
 import 'package:tuple/tuple.dart';
@@ -403,6 +404,8 @@ class FfiModel with ChangeNotifier {
         if (parent.target != null) {
           handlePeerExtrasEvent(parent.target!, name, evt);
         }
+      } else if (name == 'app_windows' || name == 'app_window_state') {
+        appWindowOf(parent.target)?.handleEvent(name, evt);
       } else if (name == 'update_block_input_state') {
         updateBlockInputState(evt, peerId);
       } else if (name == 'update_privacy_mode') {
@@ -1195,7 +1198,7 @@ class FfiModel with ChangeNotifier {
       closeConnection();
     }
 
-    if (waitForFirstImage.isFalse) return;
+    if (waitForFirstImage.isFalse || appWindowOf(parent.target) != null) return;
     // A second show under the same tag would orphan the first overlay: no dismiss can reach it.
     clearWaitingForImage(dialogManager, sessionId);
     dialogManager.show(
@@ -1507,6 +1510,13 @@ class FfiModel with ChangeNotifier {
     }
 
     notifyListeners();
+
+    final appWindow = appWindowOf(parent.target);
+    if (appWindow != null) {
+      _cancelPendingMonitorRestore();
+      appWindow.onPeerInfo();
+      return;
+    }
 
     if (!isCache) {
       tryUseAllMyDisplaysForTheRemoteSession(peerId);
@@ -2475,7 +2485,9 @@ class CanvasModel with ChangeNotifier {
   updateSize() => _size = getSize();
 
   updateViewStyle({refreshMousePos = true, notify = true}) async {
-    final style = await bind.sessionGetViewStyle(sessionId: sessionId);
+    final style = appWindowOf(parent.target) != null
+        ? kRemoteViewStyleAdaptive
+        : await bind.sessionGetViewStyle(sessionId: sessionId);
     if (style == null) {
       return;
     }
@@ -4247,7 +4259,15 @@ class FFI {
     final isNewPeer = tabWindowId == null;
     // If tabWindowId != null, this session is a "tab -> window" one.
     // Else this session is a new one.
-    if (isNewPeer) {
+    if (appWindowOf(this) != null) {
+      bind.sessionAddAppWindowSync(
+        sessionId: sessionId,
+        id: id,
+        forceRelay: forceRelay ?? false,
+        password: password ?? '',
+        isSharedPassword: isSharedPassword ?? false,
+      );
+    } else if (isNewPeer) {
       // ignore: unused_local_variable
       final addRes = bind.sessionAddSync(
         sessionId: sessionId,

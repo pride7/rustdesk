@@ -3,7 +3,9 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
+import 'package:flutter_hbb/utils/multi_window_manager.dart';
 
 // Local option: the apps pinned to the home page, of all peers.
 const kPinnedAppsOption = 'pride7-pinned-app-windows';
@@ -69,13 +71,25 @@ Future<void> setAppPinned(String peerId, PeerAppInfo app, bool pinned) async {
       key: kPinnedAppsOption, value: jsonEncode(all));
 }
 
+bool isAppPinned(String peerId, PeerAppInfo app) => pinnedAppsOf(peerId)
+    .any((a) => a.path.toLowerCase() == app.path.toLowerCase());
+
 /// Opens `app` of the peer in a window of its own.
 Future<void> openAppWindow(
-    BuildContext context, String peerId, PeerAppInfo app) async {}
+    BuildContext context, String peerId, PeerAppInfo app) async {
+  if (!isDesktop) return;
+  final id = await bind.mainHandleRelayId(id: peerId);
+  await rustDeskWinManager.newAppWindow(id,
+      app: app.toJson(), forceRelay: id != peerId);
+}
 
 /// Lets the user pick an app of the peer, in a window that never shows the
 /// peer's desktop.
-Future<void> pickPeerApp(BuildContext context, String peerId) async {}
+Future<void> pickPeerApp(BuildContext context, String peerId) async {
+  if (!isDesktop) return;
+  final id = await bind.mainHandleRelayId(id: peerId);
+  await rustDeskWinManager.newAppWindow(id, forceRelay: id != peerId);
+}
 
 Widget appAvatar(String name, double size) {
   const colors = [

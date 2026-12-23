@@ -9,6 +9,12 @@ pub use windows::*;
 pub mod windows;
 
 #[cfg(windows)]
+pub mod win_app_capture;
+
+#[cfg(windows)]
+pub mod win_app_window;
+
+#[cfg(windows)]
 pub mod win_device;
 
 #[cfg(windows)]
@@ -16,6 +22,9 @@ pub mod win_display_scale;
 
 #[cfg(windows)]
 pub mod win_speaker_volume;
+
+#[cfg(windows)]
+pub mod win_wallpaper;
 
 #[cfg(windows)]
 pub mod win_window_pull;

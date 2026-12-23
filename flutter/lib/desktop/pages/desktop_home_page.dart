@@ -828,6 +828,10 @@ class _DesktopHomePageState extends State<DesktopHomePage>
           connToken: call.arguments['connToken'],
           loginMethod: call.arguments['loginMethod'] ?? '',
         );
+      } else if (call.method == kWindowEventNewAppWindow) {
+        final args = jsonDecode(call.arguments) as List<dynamic>;
+        await rustDeskWinManager.newAppWindow(args[0],
+            app: args[1], forceRelay: args[2]);
       } else if (call.method == kWindowBumpMouse) {
         return RdPlatformChannel.instance.bumpMouse(
           dx: call.arguments['dx'],

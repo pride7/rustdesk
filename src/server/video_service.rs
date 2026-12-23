@@ -253,6 +253,8 @@ impl VideoFrameController {
 pub enum VideoSource {
     Monitor,
     Camera,
+    // Not in upstream RustDesk, see `app_window`.
+    AppWindow,
 }
 
 impl VideoSource {
@@ -260,6 +262,7 @@ impl VideoSource {
         match self {
             VideoSource::Monitor => "monitor",
             VideoSource::Camera => "camera",
+            VideoSource::AppWindow => "app_window",
         }
     }
 
@@ -293,6 +296,20 @@ impl DerefMut for VideoService {
     fn deref_mut(&mut self) -> &mut Self::Target {
         &mut self.sp
     }
+}
+
+// Not in upstream RustDesk. Each connection has its own app window, which is
+// its display 0. The index is far from those of monitors, which share the
+// notifiers.
+const APP_WINDOW_IDX: usize = 1 << 20;
+
+pub fn app_window_idx(conn_id: i32) -> usize {
+    APP_WINDOW_IDX + conn_id as usize
+}
+
+#[cfg(windows)]
+pub fn forget_app_window(idx: usize) {
+    FRAME_FETCHED_NOTIFIERS.lock().unwrap().remove(&idx);
 }
 
 pub fn get_service_name(source: VideoSource, idx: usize) -> String {
@@ -591,7 +608,29 @@ fn get_capturer(
     match source {
         VideoSource::Monitor => get_capturer_monitor(current, portable_service_running),
         VideoSource::Camera => get_capturer_camera(current),
+        VideoSource::AppWindow => get_capturer_app_window(current),
     }
+}
+
+#[cfg(windows)]
+fn get_capturer_app_window(current: usize) -> ResultType<CapturerInfo> {
+    let capturer = super::app_window::create_capturer((current - APP_WINDOW_IDX) as i32)?;
+    let (width, height) = capturer.size();
+    Ok(CapturerInfo {
+        origin: (0, 0),
+        width,
+        height,
+        ndisplay: 1,
+        current,
+        privacy_mode_id: INVALID_PRIVACY_MODE_CONN_ID,
+        _capturer_privacy_mode_id: INVALID_PRIVACY_MODE_CONN_ID,
+        capturer: Box::new(capturer),
+    })
+}
+
+#[cfg(not(windows))]
+fn get_capturer_app_window(_current: usize) -> ResultType<CapturerInfo> {
+    bail!("App windows are only supported on Windows")
 }
 
 fn run(vs: VideoService) -> ResultType<()> {
@@ -630,6 +669,12 @@ fn run(vs: VideoService) -> ResultType<()> {
     let dxgi_recovery_state = vs.dxgi_recovery_state.clone();
     let sp = vs.sp;
     let mut c = get_capturer(vs.source, display_idx, last_portable_service_running)?;
+    #[cfg(windows)]
+    if vs.source == VideoSource::AppWindow {
+        if let Some(msg) = super::app_window::size_msg(c.width, c.height) {
+            sp.send(msg);
+        }
+    }
     #[cfg(windows)]
     // ACCESS_LOST marks the next successful capturer creation as a recovery. This timestamp is
     // consumed once and temporarily holds off the normal WouldBlock-to-GDI fallback, giving the
@@ -1304,7 +1349,11 @@ fn handle_one_frame(
         Ok(mut vf) => {
             *encode_fail_counter = 0;
             *encoder_warmed_up = true;
-            vf.display = display as _;
+            vf.display = if display >= APP_WINDOW_IDX {
+                0
+            } else {
+                display as _
+            };
             let mut msg = Message::new();
             msg.set_video_frame(vf);
             recorder
@@ -1423,6 +1472,7 @@ pub fn make_display_changed_msg(
             VideoSource::Camera => camera::Cameras::get_sync_cameras()
                 .get(display_idx)?
                 .clone(),
+            VideoSource::AppWindow => return None,
         },
     };
     let mut misc = Misc::new();
@@ -1434,7 +1484,7 @@ pub fn make_display_changed_msg(
         height: display.height,
         cursor_embedded: match source {
             VideoSource::Monitor => display_service::capture_cursor_embedded(),
-            VideoSource::Camera => false,
+            VideoSource::Camera | VideoSource::AppWindow => false,
         },
         #[cfg(not(target_os = "android"))]
         resolutions: Some(SupportedResolutions {
@@ -1450,6 +1500,7 @@ pub fn make_display_changed_msg(
                     .ok()
                     .into_iter()
                     .collect(),
+                VideoSource::AppWindow => vec![],
             },
             ..SupportedResolutions::default()
         })
