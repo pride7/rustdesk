@@ -867,5 +867,14 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("The connection may be interrupted", ""),
         ("No data is arriving, check the network on both sides", ""),
         ("Show connection problem notices", ""),
+        ("Devices", "Appareils"),
+        ("All devices", "Tous les appareils"),
+        ("Connect by ID", "Saisir un ID pour se connecter"),
+        ("Enter desktop", "Ouvrir le bureau"),
+        ("File transfer", "Transfert de fichiers"),
+        ("View only", "Affichage seul"),
+        ("Port forwarding", "Redirection de port"),
+        ("Online", "En ligne"),
+        ("Offline", "Hors ligne"),
     ].iter().cloned().collect();
 }

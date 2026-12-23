@@ -229,7 +229,10 @@ class _OnlineStatusWidgetState extends State<OnlineStatusWidget> {
 
 /// Connection page for connecting to a remote peer.
 class ConnectionPage extends StatefulWidget {
-  const ConnectionPage({Key? key}) : super(key: key);
+  const ConnectionPage({Key? key, this.compact = false}) : super(key: key);
+
+  // The ID field alone, for the home page's left pane.
+  final bool compact;
 
   @override
   State<ConnectionPage> createState() => _ConnectionPageState();
@@ -261,6 +264,10 @@ class _ConnectionPageState extends State<ConnectionPage>
     super.initState();
     _allPeersLoader.init(setState);
     _idFocusNode.addListener(onFocusChanged);
+    if (widget.compact) {
+      windowManager.addListener(this);
+      return;
+    }
     if (_idController.text.isEmpty) {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
         final lastRemoteId = await bind.mainGetLastRemoteId();
@@ -343,6 +350,7 @@ class _ConnectionPageState extends State<ConnectionPage>
 
   @override
   Widget build(BuildContext context) {
+    if (widget.compact) return _buildRemoteIDTextField(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -406,7 +414,8 @@ class _ConnectionPageState extends State<ConnectionPage>
   /// UI for the remote ID TextField.
   /// Search for a peer.
   Widget _buildRemoteIDTextField(BuildContext context) {
-    const fieldHeight = 46.0;
+    final compact = widget.compact;
+    final fieldHeight = compact ? 32.0 : 46.0;
     var w = Row(
               children: [
                 Expanded(
@@ -473,15 +482,24 @@ class _ConnectionPageState extends State<ConnectionPage>
                           enableSuggestions: false,
                           keyboardType: TextInputType.visiblePassword,
                           focusNode: fieldFocusNode,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: 'WorkSans',
-                            fontSize: 20,
+                            fontSize: compact ? 14 : 20,
                             height: 1.3,
                           ),
                           maxLines: 1,
                           cursorColor:
                               Theme.of(context).textTheme.titleLarge?.color,
-                          decoration: InputDecoration(
+                          decoration: compact
+                              ? InputDecoration(
+                                  filled: false,
+                                  border: InputBorder.none,
+                                  hintText: _idInputFocused.value
+                                      ? null
+                                      : translate('Connect by ID'),
+                                  contentPadding: const EdgeInsets.fromLTRB(
+                                      12, 11, 0, 11))
+                              : InputDecoration(
                               filled: false,
                               counterText: '',
                               hintText: _idInputFocused.value
@@ -569,8 +587,22 @@ class _ConnectionPageState extends State<ConnectionPage>
                     );
                   },
                 )),
-                const SizedBox(width: 10),
-                SizedBox(
+                if (compact)
+                  Tooltip(
+                    message: translate('Connect'),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(6),
+                      onTap: onConnect,
+                      child: SizedBox(
+                        width: 28,
+                        height: 28,
+                        child: Icon(Icons.arrow_forward_rounded,
+                            size: 18, color: MyTheme.accent),
+                      ),
+                    ),
+                  ),
+                if (!compact) const SizedBox(width: 10),
+                if (!compact) SizedBox(
                   height: fieldHeight,
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
@@ -585,11 +617,11 @@ class _ConnectionPageState extends State<ConnectionPage>
                         style: const TextStyle(fontSize: 15)),
                   ),
                 ),
-                const SizedBox(width: 8),
+                if (!compact) const SizedBox(width: 8),
                 Container(
                   height: fieldHeight,
-                  width: fieldHeight,
-                  decoration: BoxDecoration(
+                  width: compact ? 28 : fieldHeight,
+                  decoration: compact ? null : BoxDecoration(
                     border: Border.all(color: Theme.of(context).dividerColor),
                     borderRadius: BorderRadius.circular(8),
                   ),
@@ -684,6 +716,20 @@ class _ConnectionPageState extends State<ConnectionPage>
                 ),
               ],
             );
+    if (compact) {
+      return Obx(() => Container(
+            padding: const EdgeInsets.only(right: 3),
+            decoration: BoxDecoration(
+              color: Theme.of(context).scaffoldBackgroundColor,
+              borderRadius: BorderRadius.circular(9),
+              border: Border.all(
+                  color: _idInputFocused.value
+                      ? MyTheme.accent
+                      : Theme.of(context).dividerColor),
+            ),
+            child: Material(color: Colors.transparent, child: w),
+          ));
+    }
     return Container(
         constraints: const BoxConstraints(maxWidth: 640), child: w);
   }

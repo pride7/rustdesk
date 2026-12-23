@@ -33,45 +33,70 @@ extension _CardLeftPane on _DesktopHomePageState {
     });
   }
 
-  // The left pane of the regular client: the local ID, password and service
-  // status on one card, and settings always in sight at the bottom.
+  // The left pane of the regular client: connect by ID, the devices, the local
+  // ID, password and service status on one card, and settings always in sight.
   Widget _buildCardLeftPane(BuildContext context) {
     return ChangeNotifierProvider.value(
       value: gFFI.serverModel,
       child: Container(
         width: _LeftPaneStyle.width,
         color: Theme.of(context).colorScheme.background,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: SingleChildScrollView(
-                controller: _leftPaneScrollController,
-                padding: const EdgeInsets.fromLTRB(16, 20, 16, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    buildPresetPasswordWarning(),
-                    if (bind.isCustomClient())
-                      Center(child: loadPowered(context)),
-                    Center(child: loadLogo()),
-                    Text(
-                      translate('Your Desktop'),
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: _LeftPaneStyle.muted(context),
+        child: LayoutBuilder(builder: (context, constraints) {
+          final desk = Padding(
+            padding: const EdgeInsets.fromLTRB(12, 14, 12, 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  translate('Your Desktop'),
+                  style: HomeStyle.heading(context),
+                ).marginOnly(left: 8, bottom: 8),
+                const _LocalDeskCard(),
+              ],
+            ),
+          );
+          final deskInSight = constraints.maxHeight >= 460;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(12, 14, 12, 0),
+                child: ConnectionPage(compact: true),
+              ),
+              Expanded(
+                child: HomeDeviceList(
+                  header: [
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          buildPresetPasswordWarning(),
+                          if (bind.isCustomClient())
+                            Center(child: loadPowered(context)),
+                          Center(child: loadLogo()),
+                          Obx(() => buildHelpCards(stateGlobal.updateUrl.value)),
+                        ],
                       ),
-                    ).marginOnly(left: 4, bottom: 10),
-                    const _LocalDeskCard(),
-                    Obx(() => buildHelpCards(stateGlobal.updateUrl.value)),
+                    ),
                   ],
+                  footer: [if (!deskInSight) desk],
                 ),
               ),
-            ),
-            if (!bind.isDisableSettings()) const _SettingsEntry(),
-          ],
-        ),
+              if (deskInSight) desk,
+              if (!bind.isDisableSettings())
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(0, 6, 0, 10),
+                  child: HomeSidebarItem(
+                    leading: Icon(Icons.settings_outlined,
+                        size: 19, color: _LeftPaneStyle.muted(context)),
+                    label: translate('Settings'),
+                    onTap: DesktopTabPage.onAddSetting,
+                  ),
+                ),
+            ],
+          );
+        }),
       ),
     );
   }
@@ -191,37 +216,6 @@ class _CardAction extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(5),
           child: Icon(icon, size: 16, color: _LeftPaneStyle.muted(context)),
-        ),
-      ),
-    );
-  }
-}
-
-class _SettingsEntry extends StatelessWidget {
-  const _SettingsEntry();
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(10, 4, 10, 12),
-      child: InkWell(
-        onTap: DesktopTabPage.onAddSetting,
-        borderRadius: BorderRadius.circular(8),
-        hoverColor: _LeftPaneStyle.hover(context),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          child: Row(
-            children: [
-              Icon(Icons.settings_outlined,
-                  size: 20, color: _LeftPaneStyle.muted(context)),
-              const SizedBox(width: 10),
-              Text(
-                translate('Settings'),
-                style: TextStyle(
-                    fontSize: 14, color: _LeftPaneStyle.text(context)),
-              ),
-            ],
-          ),
         ),
       ),
     );
