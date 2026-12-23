@@ -35,7 +35,7 @@ use windows::{
         Graphics::{
             Direct3D::{D3D_DRIVER_TYPE_HARDWARE, D3D_DRIVER_TYPE_WARP},
             Direct3D11::{
-                D3D11CreateDevice, ID3D11Device, ID3D11DeviceContext, ID3D11Texture2D,
+                D3D11CreateDevice, ID3D11Device, ID3D11DeviceContext, ID3D11Texture2D, D3D11_BOX,
                 D3D11_CPU_ACCESS_READ, D3D11_CREATE_DEVICE_BGRA_SUPPORT, D3D11_MAPPED_SUBRESOURCE,
                 D3D11_MAP_READ, D3D11_SDK_VERSION, D3D11_TEXTURE2D_DESC, D3D11_USAGE_STAGING,
             },
@@ -66,14 +66,12 @@ use windows::{
             },
         },
         UI::{
-            HiDpi::{
-                SetProcessDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2,
-            },
+            HiDpi::{SetProcessDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2},
             WindowsAndMessaging::{
-                EnumWindows, GetAncestor, GetClassNameW, GetWindow, GetWindowLongPtrW,
-                GetWindowRect, GetWindowThreadProcessId, IsIconic, IsWindow, IsWindowVisible,
-                GA_ROOTOWNER, GWL_EXSTYLE, GW_OWNER, WS_EX_APPWINDOW, WS_EX_LAYERED,
-                WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT,
+                EnumWindows, GetAncestor, GetClassNameW, GetDesktopWindow, GetWindow,
+                GetWindowLongPtrW, GetWindowRect, GetWindowThreadProcessId, IsIconic, IsWindow,
+                IsWindowVisible, GA_ROOTOWNER, GWL_EXSTYLE, GW_OWNER, WS_EX_APPWINDOW,
+                WS_EX_LAYERED, WS_EX_NOREDIRECTIONBITMAP, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT,
             },
         },
     },
@@ -167,8 +165,7 @@ impl Frames {
     /// whose window it shows and SYSTEM can open it.
     pub fn open(name: &str) -> ResultType<Self> {
         unsafe {
-            let map =
-                OpenFileMappingW(FILE_MAP_ALL_ACCESS.0, false, &object_name(name, "map"))?;
+            let map = OpenFileMappingW(FILE_MAP_ALL_ACCESS.0, false, &object_name(name, "map"))?;
             let frames = Self::with_view(
                 map,
                 OpenEventW(EVENT_ALL_ACCESS, false, &object_name(name, "ready")),
@@ -234,7 +231,8 @@ impl Frames {
 
     fn release(&self) {
         let h = self.header();
-        h.taken.store(h.seq.load(Ordering::Acquire), Ordering::Release);
+        h.taken
+            .store(h.seq.load(Ordering::Acquire), Ordering::Release);
         unsafe {
             let _ = SetEvent(self.free);
         }
@@ -316,7 +314,10 @@ impl Frames {
     /// How far a point of the picture is from the same point on the screen.
     pub fn offset_at(&self, x: i32, y: i32) -> (i32, i32) {
         let h = self.header();
-        let origin = (h.left.load(Ordering::Acquire), h.top.load(Ordering::Acquire));
+        let origin = (
+            h.left.load(Ordering::Acquire),
+            h.top.load(Ordering::Acquire),
+        );
         offset_at(&self.popups(), origin, x, y)
     }
 }
@@ -365,6 +366,39 @@ fn move_inside(start: i32, len: i32, min: i32, max: i32) -> i32 {
         moved = min;
     }
     moved - start
+}
+
+// How far to move each popup, top first, so that it lies in the picture. One
+// over another moves along with it, and never moves the one below: a menu must
+// stay where the mouse is when its submenu opens.
+fn moves(popups: &[RECT], picture: &RECT) -> Vec<(i32, i32)> {
+    let touch = |a: &RECT, b: &RECT| {
+        a.left <= b.right && b.left <= a.right && a.top <= b.bottom && b.top <= a.bottom
+    };
+    let mut moves = vec![(0, 0); popups.len()];
+    for (i, popup) in popups.iter().enumerate().rev() {
+        // A menu can be two windows, one with a row of icons above the other.
+        let (top, bottom) = popups
+            .iter()
+            .filter(|p| p.left == popup.left && p.right == popup.right && touch(p, popup))
+            .fold((popup.top, popup.bottom), |(top, bottom), p| {
+                (top.min(p.top), bottom.max(p.bottom))
+            });
+        let (top, bottom) = if bottom - top <= picture.bottom - picture.top {
+            (top, bottom)
+        } else {
+            (popup.top, popup.bottom)
+        };
+        let (dx, dy) = (i + 1..popups.len())
+            .find(|below| touch(&popups[*below], popup))
+            .map_or((0, 0), |below| moves[below]);
+        let width = popup.right - popup.left;
+        moves[i] = (
+            dx + move_inside(popup.left + dx, width, picture.left, picture.right),
+            dy + move_inside(top + dy, bottom - top, picture.top, picture.bottom),
+        );
+    }
+    moves
 }
 
 /// Reads the helper's pictures for the video service.
@@ -458,9 +492,14 @@ pub fn run_helper(args: &[String]) -> ResultType<()> {
         // The manifest sets it already, except in a test build.
         let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
         let _ = RoInitialize(RO_INIT_MULTITHREADED);
-        let frames = Frames::create(name, largest_monitor() * 4)?;
+        let (width, height) = largest_monitor();
+        let frames = Frames::create(name, width * height * 4)?;
         let res = capture(&frames, HWND(window as _), server);
-        let state = if res.is_ok() { STATE_GONE } else { STATE_FAILED };
+        let state = if res.is_ok() {
+            STATE_GONE
+        } else {
+            STATE_FAILED
+        };
         frames.header().state.store(state, Ordering::Release);
         if res.is_err() {
             // Long enough for the server to see why it ended.
@@ -470,15 +509,16 @@ pub fn run_helper(args: &[String]) -> ResultType<()> {
     }
 }
 
-// The pixels of the largest monitor, with some room for borders.
-unsafe fn largest_monitor() -> usize {
+// The widest and the highest a monitor is, with some room for borders.
+unsafe fn largest_monitor() -> (usize, usize) {
     unsafe extern "system" fn add(_: HMONITOR, _: HDC, rect: *mut RECT, max: LPARAM) -> BOOL {
-        let (r, max) = (&*rect, &mut *(max.0 as *mut usize));
+        let (r, max) = (&*rect, &mut *(max.0 as *mut (usize, usize)));
         let side = |a: i32, b: i32| (b - a).max(0) as usize + 64;
-        *max = (*max).max(side(r.left, r.right) * side(r.top, r.bottom));
+        max.0 = max.0.max(side(r.left, r.right));
+        max.1 = max.1.max(side(r.top, r.bottom));
         TRUE
     }
-    let mut max = 1920 * 1080;
+    let mut max = (1920, 1080);
     let _ = EnumDisplayMonitors(None, None, Some(add), LPARAM(&mut max as *mut _ as isize));
     max
 }
@@ -525,8 +565,7 @@ unsafe fn capture(frames: &Frames, window: HWND, server: u32) -> ResultType<()> 
             last_popups = images;
             next_popups = Instant::now() + POPUP_INTERVAL.max(started.elapsed() * 3);
         }
-        let free =
-            header.seq.load(Ordering::Acquire) == header.taken.load(Ordering::Acquire);
+        let free = header.seq.load(Ordering::Acquire) == header.taken.load(Ordering::Acquire);
         if free {
             dirty |= header.resend.swap(0, Ordering::AcqRel) != 0;
             if dirty && publish(frames, &mut source, window, &last_popups)? {
@@ -566,20 +605,25 @@ unsafe fn publish(
     }
 
     let bounds = frame_bounds(window);
-    let mut placed = Vec::new();
-    for image in images.iter().take(MAX_POPUPS) {
-        let r = image.rect;
-        let (w, h) = (r.right - r.left, r.bottom - r.top);
-        placed.push(Popup {
-            left: r.left,
-            top: r.top,
-            width: w,
-            height: h,
-            dx: move_inside(r.left, w, bounds.left, bounds.left + width as i32),
-            dy: move_inside(r.top, h, bounds.top, bounds.top + height as i32),
+    let picture = RECT {
+        right: bounds.left + width as i32,
+        bottom: bounds.top + height as i32,
+        ..bounds
+    };
+    let rects: Vec<RECT> = images.iter().map(|image| image.rect).collect();
+    let placed: Vec<Popup> = images
+        .iter()
+        .zip(moves(&rects, &picture))
+        .map(|(image, (dx, dy))| Popup {
+            left: image.rect.left,
+            top: image.rect.top,
+            width: image.rect.right - image.rect.left,
+            height: image.rect.bottom - image.rect.top,
+            dx,
+            dy,
             window: image.window as i32,
-        });
-    }
+        })
+        .collect();
     // The topmost is first in the list and drawn last.
     for (image, p) in images.iter().zip(&placed).rev() {
         image.draw(
@@ -649,7 +693,7 @@ impl Source {
     // Whether there is a new picture.
     unsafe fn poll(&mut self) -> ResultType<bool> {
         match self {
-            Self::Wgc(wgc) => Ok(wgc.poll()?),
+            Self::Wgc(wgc) => wgc.poll(),
             Self::Print {
                 window,
                 image,
@@ -710,13 +754,13 @@ impl Source {
 }
 
 struct Wgc {
+    window: HWND,
+    arrived: HANDLE,
     device: ID3D11Device,
     context: ID3D11DeviceContext,
-    winrt_device: IDirect3DDevice,
     pool: Direct3D11CaptureFramePool,
     session: GraphicsCaptureSession,
-    size: SizeInt32,
-    // A copy the CPU can read, and how much of it the window fills.
+    // A copy the CPU can read, and its size.
     latest: Option<(ID3D11Texture2D, usize, usize)>,
 }
 
@@ -749,16 +793,22 @@ impl Wgc {
             CreateDirect3D11DeviceFromDXGIDevice(&device.cast::<IDXGIDevice>()?)?.cast()?;
         let interop = factory::<GraphicsCaptureItem, IGraphicsCaptureItemInterop>()?;
         let item: GraphicsCaptureItem = interop.CreateForWindow(window)?;
-        let size = item.Size()?;
+        // As large as the window can get on a monitor. A frame is cut to the size of the pool, and
+        // a window that does not change sends no other one after the pool is made larger.
+        let (size, (width, height)) = (item.Size()?, largest_monitor());
+        let size = SizeInt32 {
+            Width: size.Width.max(width as i32),
+            Height: size.Height.max(height as i32),
+        };
         let pool = Direct3D11CaptureFramePool::CreateFreeThreaded(
             &winrt_device,
             DirectXPixelFormat::B8G8R8A8UIntNormalized,
             2,
             size,
         )?;
-        let arrived = arrived.0 as isize;
+        let event = arrived.0 as isize;
         pool.FrameArrived(&TypedEventHandler::new(move |_, _| {
-            let _ = SetEvent(HANDLE(arrived as _));
+            let _ = SetEvent(HANDLE(event as _));
             Ok(())
         }))?;
         let session = pool.CreateCaptureSession(&item)?;
@@ -767,17 +817,17 @@ impl Wgc {
         let _ = session.SetIsCursorCaptureEnabled(false);
         session.StartCapture()?;
         Ok(Self {
+            window,
+            arrived,
             device,
             context,
-            winrt_device,
             pool,
             session,
-            size,
             latest: None,
         })
     }
 
-    unsafe fn poll(&mut self) -> windows::core::Result<bool> {
+    unsafe fn poll(&mut self) -> ResultType<bool> {
         let mut latest = None;
         while let Ok(frame) = self.pool.TryGetNextFrame() {
             latest = Some(frame);
@@ -792,6 +842,13 @@ impl Wgc {
             .GetInterface()?;
         let mut desc = D3D11_TEXTURE2D_DESC::default();
         texture.GetDesc(&mut desc);
+        let (width, height) = (size.Width.max(1) as u32, size.Height.max(1) as u32);
+        if width > desc.Width || height > desc.Height {
+            // The first frame of a new session comes at once.
+            *self = Self::new(self.window, self.arrived)?;
+            return Ok(false);
+        }
+        (desc.Width, desc.Height) = (width, height);
         let reusable = self.latest.take().filter(|(copy, _, _)| {
             let mut d = D3D11_TEXTURE2D_DESC::default();
             copy.GetDesc(&mut d);
@@ -812,23 +869,18 @@ impl Wgc {
                 }
             }
         };
-        self.context.CopyResource(&copy, &texture);
-        let side = |content: i32, texture: u32| (content.max(1) as usize).min(texture as usize);
-        self.latest = Some((
-            copy,
-            side(size.Width, desc.Width),
-            side(size.Height, desc.Height),
-        ));
+        let content = D3D11_BOX {
+            left: 0,
+            top: 0,
+            front: 0,
+            right: width,
+            bottom: height,
+            back: 1,
+        };
+        self.context
+            .CopySubresourceRegion(&copy, 0, 0, 0, 0, &texture, 0, Some(&content));
+        self.latest = Some((copy, width as usize, height as usize));
         frame.Close()?;
-        if size != self.size && size.Width > 0 && size.Height > 0 {
-            self.size = size;
-            self.pool.Recreate(
-                &self.winrt_device,
-                DirectXPixelFormat::B8G8R8A8UIntNormalized,
-                2,
-                size,
-            )?;
-        }
         Ok(true)
     }
 }
@@ -845,6 +897,50 @@ struct Image {
     width: usize,
     height: usize,
     pixels: Vec<u8>,
+}
+
+impl Image {
+    // A menu that Direct3D draws comes out black where it is clear, around its
+    // round corners. Makes the black that reaches an edge clear again, and the
+    // menu solid, as there is no blur here for what is behind it.
+    fn clear_black_edges(&mut self) -> bool {
+        let (w, h) = (self.width, self.height);
+        let mut next: Vec<usize> = (0..w * h)
+            .filter(|i| i % w == 0 || i % w == w - 1 || i / w == 0 || i / w == h - 1)
+            .collect();
+        let mut cleared = false;
+        while let Some(i) = next.pop() {
+            let pixel = &mut self.pixels[i * 4..i * 4 + 4];
+            if *pixel != [0, 0, 0, 255] {
+                continue;
+            }
+            pixel[3] = 0;
+            cleared = true;
+            let (x, y) = (i % w, i / w);
+            if x > 0 {
+                next.push(i - 1);
+            }
+            if x + 1 < w {
+                next.push(i + 1);
+            }
+            if y > 0 {
+                next.push(i - w);
+            }
+            if y + 1 < h {
+                next.push(i + w);
+            }
+        }
+        for pixel in self.pixels.chunks_exact_mut(4) {
+            let alpha = pixel[3] as u32;
+            if (128..255).contains(&alpha) {
+                for color in &mut pixel[..3] {
+                    *color = (*color as u32 * 255 / alpha).min(255) as u8;
+                }
+                pixel[3] = 255;
+            }
+        }
+        cleared
+    }
 }
 
 // The part of the window inside `bounds`, which is on the screen.
@@ -978,7 +1074,11 @@ impl Popups {
     }
 
     fn belongs(&mut self, window: HWND, near: &RECT) -> bool {
-        let root = unsafe { GetAncestor(window, GA_ROOTOWNER) };
+        let mut root = unsafe { GetAncestor(window, GA_ROOTOWNER) };
+        // The list of a drop-down box is a child of the desktop.
+        if root == unsafe { GetDesktopWindow() } {
+            root = window;
+        }
         if root == self.window {
             return true;
         }
@@ -1019,10 +1119,16 @@ impl Popups {
             if rect.right - rect.left < 4 || rect.bottom - rect.top < 4 {
                 continue;
             }
-            let Some(image) = (unsafe { print_window(window, rect) }) else {
+            let Some(mut image) = (unsafe { print_window(window, rect) }) else {
                 continue;
             };
-            let blended = ex_style & WS_EX_LAYERED.0 != 0
+            let cleared = ex_style & WS_EX_NOREDIRECTIONBITMAP.0 != 0
+                && !is_app_window(window)
+                && image.clear_black_edges();
+            if cleared && image.pixels.chunks_exact(4).all(|p| p[3] == 0) {
+                continue;
+            }
+            let blended = (cleared || ex_style & WS_EX_LAYERED.0 != 0)
                 && image.pixels.chunks_exact(4).any(|p| p[3] != 0)
                 && image.pixels.chunks_exact(4).any(|p| p[3] != 255);
             images.push(PopupImage {
@@ -1079,9 +1185,16 @@ fn is_shell(window: HWND) -> bool {
     let mut class = [0u16; 128];
     let len = unsafe { GetClassNameW(window, &mut class) };
     let class = String::from_utf16_lossy(&class[..len.max(0) as usize]);
-    ["Shell_", "Progman", "WorkerW", "Xaml", "Windows.UI.", "TopLevelWindowForOverflow"]
-        .iter()
-        .any(|prefix| class.starts_with(prefix))
+    [
+        "Shell_",
+        "Progman",
+        "WorkerW",
+        "Xaml",
+        "Windows.UI.",
+        "TopLevelWindowForOverflow",
+    ]
+    .iter()
+    .any(|prefix| class.starts_with(prefix))
 }
 
 pub fn process_exe(pid: u32) -> Option<String> {
@@ -1131,6 +1244,34 @@ mod tests {
     }
 
     #[test]
+    fn a_menu_stays_together_and_where_it_is_when_a_submenu_opens() {
+        let rect = |left, top, width, height| RECT {
+            left,
+            top,
+            right: left + width,
+            bottom: top + height,
+        };
+        let picture = rect(0, 0, 900, 600);
+        let (menu, icons) = (rect(350, 515, 280, 365), rect(350, 455, 280, 80));
+        let elsewhere = rect(100, 590, 50, 30);
+        assert_eq!(
+            moves(&[elsewhere, menu, icons], &picture),
+            [(0, -20), (0, -280), (0, -280)]
+        );
+        let submenu = rect(605, 785, 235, 155);
+        assert_eq!(
+            moves(&[submenu, menu, icons], &picture),
+            [(0, -340), (0, -280), (0, -280)]
+        );
+        // With no room beside it, the submenu covers the menu.
+        let submenu = rect(700, 640, 235, 100);
+        assert_eq!(
+            moves(&[submenu, rect(430, 515, 280, 365)], &picture),
+            [(-35, -280), (0, -280)]
+        );
+    }
+
+    #[test]
     fn a_popup_partly_outside_the_picture_is_cut() {
         let popup = PopupImage {
             window: 1,
@@ -1145,5 +1286,28 @@ mod tests {
         let mut pixels = vec![0u8; 2 * 2 * 4];
         popup.draw(&mut pixels, 2, 2, -1, 1);
         assert_eq!(pixels, [0, 0, 0, 0, 0, 0, 0, 0, 5, 6, 7, 8, 0, 0, 0, 0]);
+    }
+
+    #[test]
+    fn a_menu_is_clear_around_it_and_not_in_it() {
+        let (black, white) = ([0, 0, 0, 255], [255; 4]);
+        let mut image = Image {
+            width: 5,
+            height: 5,
+            pixels: (0..25)
+                .flat_map(|i| {
+                    let ring = i % 5 == 0 || i % 5 == 4 || i < 5 || i >= 20;
+                    if ring || i == 12 {
+                        black
+                    } else {
+                        white
+                    }
+                })
+                .collect(),
+        };
+        assert!(image.clear_black_edges());
+        let alpha: Vec<_> = image.pixels.chunks_exact(4).map(|p| p[3]).collect();
+        assert_eq!(alpha.iter().filter(|a| **a == 0).count(), 16);
+        assert_eq!(alpha[12], 255);
     }
 }
