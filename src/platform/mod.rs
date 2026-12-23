@@ -10,6 +10,8 @@ pub mod windows;
 
 #[cfg(windows)]
 pub mod win_app_capture;
+#[cfg(windows)]
+pub mod win_app_icon;
 
 #[cfg(windows)]
 pub mod win_app_window;

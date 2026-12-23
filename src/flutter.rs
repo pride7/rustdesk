@@ -2390,9 +2390,10 @@ pub mod sessions {
     /// The sound of a peer is played once: by the session with its desktop,
     /// else by one of its app windows. For the app window with `lc`.
     pub fn app_window_plays_audio(lc: &Arc<RwLock<LoginConfigHandler>>) -> bool {
-        let id = lc.read().unwrap().id.clone();
+        let id = lc.read().unwrap().get_id().to_owned();
+        let sessions = SESSIONS.read().unwrap();
         let mut first = None;
-        for ((key, conn_type), s) in SESSIONS.read().unwrap().iter() {
+        for ((key, conn_type), s) in sessions.iter() {
             if *conn_type != ConnType::DEFAULT_CONN
                 || s.get_id() != id
                 || !s.connection_round_state.lock().unwrap().is_connected()

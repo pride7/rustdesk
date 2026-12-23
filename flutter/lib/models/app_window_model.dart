@@ -87,7 +87,7 @@ class AppWindowModel {
     final size = _sentSize = ffi.canvasModel.getSize();
     _send({
       'command': 'open_app_window',
-      ...app.toJson(),
+      ...app.toJson()..remove('icon'),
       'width': size.width.round(),
       'height': size.height.round(),
     });
@@ -109,6 +109,12 @@ class AppWindowModel {
       apps.value = [
         for (final a in list) PeerAppInfo.fromJson(a as Map<String, dynamic>)
       ];
+      // It may have been picked before the icons came.
+      final app = current.value;
+      if (app != null && app.icon.isEmpty) {
+        current.value =
+            apps.value!.firstWhereOrNull((a) => a.path == app.path) ?? app;
+      }
       return;
     }
     switch (evt['state']) {

@@ -87,7 +87,7 @@ class AppWindowCover extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 420),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              if (name.isNotEmpty) appAvatar(name, 64),
+              if (app != null) appIcon(app, 64),
               const SizedBox(height: 18),
               Text(title,
                   textAlign: TextAlign.center,
@@ -305,7 +305,7 @@ class _AppRowState extends State<_AppRow> {
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         child: Row(children: [
-          appAvatar(app.name, 28),
+          appIcon(app, 28),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

@@ -12,6 +12,7 @@ use super::{
 };
 use crate::platform::{
     win_app_capture::{AppCapturer, Frames, STATE_RUNNING},
+    win_app_icon,
     win_app_window::{self, Placement, Shown},
     windows::{desktop_changed, run_as_user},
 };
@@ -206,12 +207,14 @@ impl Keeper {
         loop {
             match commands.recv_timeout(TICK) {
                 Ok(Command::List) => {
-                    let mut misc = Misc::new();
-                    misc.set_app_windows(AppWindowTargets {
-                        targets: win_app_window::list(),
-                        ..Default::default()
-                    });
-                    self.send(misc);
+                    let mut targets = win_app_window::list();
+                    self.send_list(targets.clone());
+                    for target in targets.iter_mut() {
+                        if let Ok(png) = win_app_icon::png(&target.path) {
+                            target.icon = png.into();
+                        }
+                    }
+                    self.send_list(targets);
                 }
                 Ok(Command::Open(open)) => {
                     self.stop();
@@ -370,6 +373,15 @@ impl Keeper {
             state: state.into(),
             title: title.to_owned(),
             error: error.to_owned(),
+            ..Default::default()
+        });
+        self.send(misc);
+    }
+
+    fn send_list(&mut self, targets: Vec<AppWindowTarget>) {
+        let mut misc = Misc::new();
+        misc.set_app_windows(AppWindowTargets {
+            targets,
             ..Default::default()
         });
         self.send(misc);

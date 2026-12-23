@@ -2524,6 +2524,7 @@ impl<T: InvokeUiSession> Remote<T> {
                                     "shortcut": a.shortcut,
                                     "window": a.window,
                                     "title": a.title,
+                                    "icon": crate::encode64(&a.icon),
                                 })
                             })
                             .collect();

@@ -330,7 +330,7 @@ class _AppWindowPageState extends State<AppWindowPage>
         final title = model.title.value;
         return Row(children: [
           if (app != null) ...[
-            appAvatar(app.name, 16),
+            appIcon(app, 16),
             const SizedBox(width: 8),
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 360),

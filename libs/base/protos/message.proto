@@ -658,6 +658,8 @@ message AppWindowTarget {
   // An open window of it, 0 for none.
   int64 window = 4;
   string title = 5;
+  // A PNG, only from the peer. The list comes without icons first.
+  bytes icon = 6;
 }
 
 message AppWindowTargets {

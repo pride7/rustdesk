@@ -2,6 +2,7 @@
 // window of a Windows peer, never its desktop.
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
@@ -19,12 +20,15 @@ class PeerAppInfo {
   // An open window of it, 0 for none.
   final int window;
   final String title;
+  // A PNG in base64, empty for none.
+  final String icon;
   const PeerAppInfo(
       {required this.name,
       required this.path,
       this.shortcut = '',
       this.window = 0,
-      this.title = ''});
+      this.title = '',
+      this.icon = ''});
 
   factory PeerAppInfo.fromJson(Map<String, dynamic> m) => PeerAppInfo(
         name: m['name'] as String? ?? '',
@@ -32,6 +36,7 @@ class PeerAppInfo {
         shortcut: m['shortcut'] as String? ?? '',
         window: m['window'] as int? ?? 0,
         title: m['title'] as String? ?? '',
+        icon: m['icon'] as String? ?? '',
       );
 
   Map<String, dynamic> toJson() => {
@@ -40,6 +45,7 @@ class PeerAppInfo {
         'shortcut': shortcut,
         'window': window,
         'title': title,
+        'icon': icon,
       };
 }
 
@@ -89,6 +95,28 @@ Future<void> pickPeerApp(BuildContext context, String peerId) async {
   if (!isDesktop) return;
   final id = await bind.mainHandleRelayId(id: peerId);
   await rustDeskWinManager.newAppWindow(id, forceRelay: id != peerId);
+}
+
+// By their base64, so that a list that is built often decodes them once.
+final _icons = <String, Uint8List>{};
+
+/// The program's icon, or a letter for one without.
+Widget appIcon(PeerAppInfo app, double size) {
+  if (app.icon.isEmpty) return appAvatar(app.name, size);
+  if (_icons.length > 1000) _icons.clear();
+  final png = _icons.putIfAbsent(app.icon, () {
+    try {
+      return base64Decode(app.icon);
+    } catch (_) {
+      return Uint8List(0);
+    }
+  });
+  return Image.memory(png,
+      width: size,
+      height: size,
+      filterQuality: FilterQuality.medium,
+      gaplessPlayback: true,
+      errorBuilder: (_, __, ___) => appAvatar(app.name, size));
 }
 
 Widget appAvatar(String name, double size) {

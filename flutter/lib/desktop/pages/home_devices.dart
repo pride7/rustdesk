@@ -911,7 +911,7 @@ class _AppTileState extends State<_AppTile> {
                 Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    appAvatar(widget.app.name, 40),
+                    appIcon(widget.app, 40),
                     const SizedBox(height: 9),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 8),
