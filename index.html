@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="RustDesk pride7 版：基于开源远程桌面 RustDesk 修改的非官方版本，重新设计了会话工具栏、标签页与主页，并改进了多显示器与 Windows 系统缩放的使用体验；另有用手机控制电脑的安卓和 iOS 版。">
+  <meta name="description" content="RustDesk pride7 版：基于开源远程桌面 RustDesk 修改的非官方版本，可以只把对方的一个应用窗口开到自己桌面上，重新设计了会话工具栏、标签页与主页，并改进了多显示器与 Windows 系统缩放的使用体验；另有用手机控制电脑的安卓和 iOS 版。">
   <meta name="theme-color" content="#0c1524">
   <meta property="og:type" content="website">
   <meta property="og:title" content="RustDesk · pride7 版 —— 更顺手的远程桌面">
-  <meta property="og:description" content="基于开源远程桌面 RustDesk 修改的非官方版本：新的会话工具栏与标签页、多显示器改进、远程系统缩放、安卓与 iOS 控制端，可与官方 RustDesk 互相连接。">
+  <meta property="og:description" content="基于开源远程桌面 RustDesk 修改的非官方版本：单独打开对方的一个应用窗口、新的会话工具栏与标签页、多显示器改进、远程系统缩放、安卓与 iOS 控制端，可与官方 RustDesk 互相连接。">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:url" content="https://pride7.github.io/rustdesk/">
   <meta property="og:image" content="https://pride7.github.io/rustdesk/icon.png">
@@ -201,19 +201,48 @@
     .desk-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--good); }
     .home-settings { display: flex; align-items: center; gap: 7px; margin-top: auto; padding: 9px 10px; border-radius: 9px; color: var(--ink-soft); font-weight: 600; }
     .home-settings:hover, .home-settings.hl { background: #e2e8f0; }
-    .home-main { padding: 18px; }
-    .home-main h4 { margin: 0 0 10px; font-size: 13px; }
-    .connect { display: flex; gap: 8px; margin-bottom: 18px; }
-    .connect span { flex: 1; padding: 9px 11px; border: 1px solid #d9dfe7; border-radius: 9px; color: #9aa3b1; background: white; }
-    .connect b { padding: 9px 15px; border-radius: 9px; background: var(--blue); color: white; }
-    .peers { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; }
-    .peer { overflow: hidden; border: 1px solid #dfe4eb; border-radius: 10px; background: white; }
-    .peer-shot { height: 54px; background: linear-gradient(140deg, #1c3f8a, #3f7fe0); }
-    .peer:nth-child(2) .peer-shot { background: linear-gradient(140deg, #6b3fb0, #c06bd6); }
-    .peer:nth-child(3) .peer-shot { background: linear-gradient(140deg, #1d6b5a, #43b39a); }
-    .peer:nth-child(4) .peer-shot { background: linear-gradient(140deg, #8a5a1c, #e0a03f); }
-    .peer p { margin: 0; padding: 7px 9px; font-size: 11px; font-weight: 600; }
-    .peer p small { display: block; color: #8a93a2; font-weight: 400; }
+    .home-id { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border: 1px solid #dde3eb; border-radius: 10px; background: white; color: #9aa3b1; }
+    .home-id b { color: var(--blue); font-size: 14px; line-height: 1; }
+    .home-label { margin: 2px 0 -6px 4px; color: #7a8495; font-size: 10.5px; font-weight: 600; }
+    .home-devs { display: grid; gap: 2px; }
+    .home-devs span { display: flex; align-items: center; gap: 7px; padding: 6px 9px; border-radius: 9px; color: var(--ink-soft); }
+    .home-devs span.on { background: #dfe4eb; color: var(--ink); font-weight: 600; }
+    .home-devs .ico { flex: none; width: 15px; height: 15px; color: #7a8495; }
+    .home-side .home-label.low { margin-top: auto; }
+    .home-side .home-settings { margin-top: 0; }
+    .home-main { min-width: 0; padding: 16px 18px; }
+    .home-main h4 { margin: 0 0 10px; font-size: 15px; }
+    .home-main h4 small { margin-left: 7px; color: #8a93a2; font-weight: 400; letter-spacing: .1em; }
+    .dev-card { overflow: hidden; border: 1px solid #dfe4eb; border-radius: 12px; background: white; box-shadow: 0 6px 16px rgba(18, 26, 40, .06); }
+    .dev-cover { display: grid; place-items: end center; height: 168px; padding-bottom: 20px; background: radial-gradient(circle at 72% 28%, #3f7fe0 0, transparent 55%), radial-gradient(circle at 18% 80%, #7a4fd0 0, transparent 50%), linear-gradient(140deg, #1c3f8a, #26206a); color: white; font-size: 14px; font-weight: 600; }
+    .dev-acts { display: grid; grid-template-columns: repeat(4, 1fr); padding: 10px 0; text-align: center; color: var(--ink-soft); font-size: 11px; white-space: nowrap; }
+    .dev-acts span + span { border-left: 1px solid #e6eaf0; }
+    .home-main .home-label { margin: 13px 0 7px 2px; }
+    .dev-apps { display: flex; gap: 9px; }
+    .dev-apps span { display: grid; justify-items: center; align-content: center; gap: 6px; width: 74px; height: 66px; border: 1px solid #dfe4eb; border-radius: 11px; background: white; font-size: 10.5px; }
+    .dev-apps span.add { border-style: dashed; border-color: #b9c2cf; color: #7a8495; }
+    .dev-apps i { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; background: var(--blue); color: white; font: 700 12px/1 var(--sans); }
+    .dev-apps span:nth-child(2) i { background: #1d8a5a; }
+    .dev-apps .add i { border-radius: 50%; background: #eef1f5; color: #5c6675; font-weight: 400; font-size: 15px; }
+
+    /* App windows mock: two remote windows among the local ones */
+    .desk { display: block; height: 372px; min-height: 0; padding: 0; background: linear-gradient(150deg, #dfe6ef, #b9c7da); }
+    .awin { position: absolute; overflow: hidden; border-radius: 10px; background: #f7f8fa; box-shadow: 0 18px 40px rgba(20, 30, 55, .28); }
+    .awin-top { display: flex; align-items: center; gap: 7px; height: 28px; padding: 0 11px; background: #e6eaf0; color: var(--ink); font-size: 10.5px; font-weight: 600; white-space: nowrap; }
+    .awin-top small { color: #7a8495; font-size: 10px; font-weight: 400; }
+    .awin-top em { margin-left: auto; color: #6c7686; font-style: normal; font-weight: 400; letter-spacing: .5em; margin-right: -.5em; }
+    .awin-a { left: 4%; top: 22px; width: 67%; height: 262px; }
+    .awin-b { right: 4%; bottom: 20px; width: 34%; height: 214px; }
+    .awin-a .bar { position: absolute; top: 34px; left: 50%; transform: translateX(-50%) scale(.72); transform-origin: top center; }
+    .awin-sheet { display: grid; grid-template-columns: repeat(5, 1fr); margin: 60px 14px 0; border-top: 1px solid #dfe4ec; border-left: 1px solid #dfe4ec; background: white; }
+    .awin-sheet i { height: 22px; border-right: 1px solid #dfe4ec; border-bottom: 1px solid #dfe4ec; }
+    .awin-sheet i:nth-child(-n+5) { background: #e6f2ea; }
+    .awin-sheet i:nth-child(5n+2)::after { content: ""; display: block; width: 62%; height: 6px; margin: 8px 6px; border-radius: 3px; background: #c4cdd9; }
+    .awin-num { padding: 10px 12px 6px; text-align: right; font: 600 22px/1 var(--sans); }
+    .awin-keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px 10px; }
+    .awin-keys i { display: grid; place-items: center; height: 24px; border-radius: 5px; background: white; box-shadow: 0 1px 1px rgba(0, 0, 0, .06); color: var(--ink-soft); font: 11px/1 var(--sans); }
+    .awin-keys i:last-child { background: var(--blue); color: white; }
+    .lede a { color: var(--blue); }
 
     /* Settings mock */
     .settings-ui { overflow: hidden; border: 1px solid #d7dde6; border-radius: 16px; background: #fbfcfd; font-size: 12px; }
@@ -300,6 +329,7 @@
     .footer-links a { color: var(--muted); text-decoration: none; }
     .footer-links a:hover { color: var(--blue); }
 
+    @media (max-width: 980px) { .nav-links a[href="#apps"] { display: none; } }
     @media (max-width: 1100px) {
       .feature-grid { grid-template-columns: repeat(2, 1fr); }
       .more-grid { grid-template-columns: repeat(2, 1fr); }
@@ -340,7 +370,12 @@
       .mon small { display: none; }
       .home-ui { grid-template-columns: 1fr; }
       .home-side { border-right: 0; border-bottom: 1px solid #e2e7ee; }
-      .home-settings { margin-top: 0; }
+      .home-side .home-label.low { margin-top: 0; }
+      .dev-cover { height: 130px; }
+      .desk { height: 330px; }
+      .desk .awin-a { left: 3%; width: 88%; height: 214px; top: 14px; }
+      .desk .awin-b { right: 3%; width: 50%; bottom: 14px; height: 190px; }
+      .desk .awin-a .bar { margin: 0; transform: translateX(-50%) scale(.6); transform-origin: top center; }
       .settings-body { grid-template-columns: 1fr; }
       .settings-nav { display: flex; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid #e3e8ee; }
       .download { padding: 70px 0; }
@@ -380,6 +415,10 @@
     <symbol id="i-open" viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="10" rx="1.5"/><path d="M10 6.8v4.4M7.8 9l2.2 2.2L12.2 9"/></symbol>
     <symbol id="i-scale" viewBox="0 0 20 20"><path d="M4 16V4h12"/><path d="M8 12h3M8 12V9M16 16l-5-5"/><path d="M12.5 16H16v-3.5"/></symbol>
     <symbol id="i-memory" viewBox="0 0 20 20"><path d="M10 4.5a5.5 5.5 0 1 1-5.2 3.7"/><path d="M3.8 4.2l1 4 4-1"/><path d="M10 7.5V10l2 1.5"/></symbol>
+    <symbol id="i-apps" viewBox="0 0 20 20"><path d="M4 4h2.6v2.6H4zM8.7 4h2.6v2.6H8.7zM13.4 4H16v2.6h-2.6zM4 8.7h2.6v2.6H4zM8.7 8.7h2.6v2.6H8.7zM13.4 8.7H16v2.6h-2.6zM4 13.4h2.6V16H4zM8.7 13.4h2.6V16H8.7zM13.4 13.4H16V16h-2.6z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-draft" viewBox="0 0 20 20"><path d="M3.5 5.5h9M3.5 9h9M3.5 12.5h5"/><path d="M11.5 16.5l.5-2.3 4-4 1.8 1.8-4 4z"/></symbol>
+    <symbol id="i-full" viewBox="0 0 20 20"><path d="M3.5 7.5v-4h4M12.5 3.5h4v4M16.5 12.5v4h-4M7.5 16.5h-4v-4"/></symbol>
+    <symbol id="i-devices" viewBox="0 0 20 20"><path d="M3.5 12.5V5h12"/><path d="M2 15h8.5"/><rect x="12.5" y="8" width="5" height="8" rx="1"/></symbol>
     <symbol id="i-home" viewBox="0 0 20 20"><path d="M3.5 9.2L10 3.8l6.5 5.4V16a1 1 0 0 1-1 1h-3.3v-4.3H7.8V17H4.5a1 1 0 0 1-1-1z"/></symbol>
   </svg>
 
@@ -388,6 +427,7 @@
       <a class="brand" href="#" aria-label="RustDesk pride7 版首页"><img class="brand-mark" src="icon-64.png" width="30" height="30" alt="">RustDesk <small>pride7</small></a>
       <div class="nav-links">
         <a href="#features">功能</a>
+        <a href="#apps">应用窗口</a>
         <a href="#toolbar">工具栏</a>
         <a href="#displays">多显示器</a>
         <a href="#scale">系统缩放</a>
@@ -405,7 +445,7 @@
         <div class="hero-copy">
           <p class="eyebrow">RustDesk · pride7 edition</p>
           <h1 class="hero-title">让 RustDesk<br>用起来更顺手</h1>
-          <p>基于开源远程桌面 RustDesk 修改的个人版本：重新设计了会话工具栏、标签页和主页，补上了多显示器与 Windows 高分屏缩放的几处细节。和官方 RustDesk 互相连接，不用更换服务器。另有安卓和 iOS 版，可以用手机控制电脑。</p>
+          <p>基于开源远程桌面 RustDesk 修改的个人版本：可以只把对方的一个应用窗口开到自己桌面上，重新设计了会话工具栏、标签页和主页，补上了多显示器与 Windows 高分屏缩放的几处细节。和官方 RustDesk 互相连接，不用更换服务器。另有安卓和 iOS 版，可以用手机控制电脑。</p>
           <div class="actions">
             <a class="button button-primary" href="#download">下载 pride7 版 <span aria-hidden="true">↓</span></a>
             <a class="button button-ghost" href="#features">看看改了什么 <span aria-hidden="true">↓</span></a>
@@ -463,7 +503,7 @@
           <p class="eyebrow">What's different</p>
           <h2>连接、传输都还是 RustDesk，改的是用起来的手感。</h2>
         </div>
-        <p class="lede">远程连接、加密和文件传输沿用 RustDesk 原有实现。下面八处改动集中在会话界面、多显示器和主页上。</p>
+        <p class="lede">远程连接、加密和文件传输沿用 RustDesk 原有实现。除了<a href="#apps">单独打开一个应用窗口</a>，下面八处改动集中在会话界面、多显示器和主页上。</p>
       </div>
       <div class="feature-grid">
         <article class="feature">
@@ -505,8 +545,8 @@
         <article class="feature">
           <div class="feature-num"><span>07</span><span class="feature-icon" aria-hidden="true"><svg class="ico"><use href="#i-home"/></svg></span></div>
           <h3>重新设计的主页</h3>
-          <p>本机 ID、密码和服务状态集中在“你的桌面”卡片里，设置入口固定在左下角。</p>
-          <a href="#home">信息集中在一处</a>
+          <p>左边是设备列表，点一台就看到它的大图和常用操作：进桌面、传文件、打开它的应用。</p>
+          <a href="#home">以设备为中心</a>
         </article>
         <article class="feature">
           <div class="feature-num"><span>08</span><span class="feature-icon" aria-hidden="true"><svg class="ico"><use href="#i-gear"/></svg></span></div>
@@ -514,6 +554,49 @@
           <p>设置直接在主窗口里打开，分组圆角列表配右侧开关，点“‹ 主页”返回。</p>
           <a href="#home">macOS 式的设置页</a>
         </article>
+      </div>
+    </section>
+
+    <section class="story" id="apps">
+      <div class="wrap story-grid reverse">
+        <div class="showcase">
+          <div class="stage desk" role="img" aria-label="应用窗口示意：自己的桌面上开着两个对方电脑的窗口，一个是表格，一个是计算器，标题栏写着应用名和设备名">
+            <div class="awin awin-a">
+              <div class="awin-top">季度报表.xlsx <small>办公室电脑</small><em>–□×</em></div>
+              <div class="awin-sheet"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+              <div class="bar">
+                <span class="bar-chip"><b>18 ms</b><small>直连 · 60 fps</small></span>
+                <span class="bar-sep"></span>
+                <span class="bar-btn"><svg class="ico"><use href="#i-apps"/></svg><span>应用</span></span>
+                <span class="bar-btn"><svg class="ico"><use href="#i-quality"/></svg><span>画质</span></span>
+                <span class="bar-btn"><svg class="ico"><use href="#i-keyboard"/></svg><span>键盘</span></span>
+                <span class="bar-btn"><svg class="ico"><use href="#i-draft"/></svg><span>草稿</span></span>
+                <span class="bar-btn"><svg class="ico"><use href="#i-full"/></svg><span>全屏</span></span>
+                <span class="bar-sep"></span>
+                <span class="bar-btn danger"><svg class="ico"><use href="#i-close"/></svg><span>断开连接</span></span>
+              </div>
+            </div>
+            <div class="awin awin-b">
+              <div class="awin-top">计算器 <small>办公室电脑</small><em>×</em></div>
+              <div class="awin-num">1,284</div>
+              <div class="awin-keys"><i>7</i><i>8</i><i>9</i><i>×</i><i>4</i><i>5</i><i>6</i><i>−</i><i>1</i><i>2</i><i>3</i><i>+</i><i>±</i><i>0</i><i>.</i><i>=</i></div>
+            </div>
+          </div>
+        </div>
+        <div class="story-copy">
+          <p class="eyebrow">New · App windows</p>
+          <h2>只要对方的一个窗口，不要整个桌面。</h2>
+          <p>在主页选一台设备，点“添加”，从它正在运行的程序或开始菜单里挑一个。你的桌面上只多出这一个窗口，看不到对方的桌面，可以和自己的窗口放在一起用。</p>
+          <ul class="story-points">
+            <li>可以同时开好几个，互不影响；开着整个桌面的会话时也能再开应用窗口。</li>
+            <li>拖动窗口大小，对方的程序跟着变大变小；程序弹出的菜单和对话框照常显示。</li>
+            <li>常用的应用可以固定到主页，以后点一下直接打开。</li>
+            <li>“草稿”可以先用本机输入法打好一段中文，再一次发过去，也可以顺带按回车。</li>
+            <li>对方锁屏或弹出权限确认时会暂停并说明原因，解除后自动恢复。</li>
+            <li class="limit">需要被控端是 Windows，两边都装 pride7.10 或更新的版本。目前只有电脑版能打开应用窗口。</li>
+            <li class="limit">程序仍然在对方的屏幕上运行，窗口会被调到最前面，坐在那台电脑前的人看得到。</li>
+          </ul>
+        </div>
       </div>
     </section>
 
@@ -525,6 +608,7 @@
           <p>原来的工具栏是一排小图标，配色跟着本地主题走，盖在浅色的远程桌面上时不容易看清。新工具栏固定使用深色底，每个按钮下面都有文字。</p>
           <ul class="story-points">
             <li>左侧的状态小标显示走直连还是中继、延迟和帧率，圆点按延迟变绿、黄、红；鼠标悬停可看速度、码率和编码格式。点开小标可以把线路切成“只走中继”或切回“自动”，也能打开质量监测。</li>
+            <li>画面卡住时会提示原因：是网络慢，还是对方的数据收不到了，并给出建议。不想看可以关掉。</li>
             <li>多显示器的设备直接在工具栏上列出屏幕编号，点编号就能切换。</li>
             <li>“画质”菜单里直接选 30、60、90 或 120 帧，和画质档位分开设置，按设备保存；设置里也能单独设默认帧率。经公共服务器中继时最高 30 帧。</li>
             <li>“显示”菜单里可以调对方电脑的扬声器音量或静音。静音只关掉对方的外放，你这边照样听得到；调低音量则两边都会变小。需要被控端是 Windows 并装了本版本。</li>
@@ -656,37 +740,45 @@
     <section class="story" id="home">
       <div class="wrap story-grid reverse">
         <div class="showcase" style="display: grid; gap: 14px">
-          <div class="home-ui" role="img" aria-label="主页示意：左侧是“你的桌面”卡片和设置入口，右侧是连接框和最近访问的设备">
+          <div class="home-ui" role="img" aria-label="主页示意：左侧是设备列表和“你的桌面”卡片，右侧是选中的设备，有进入桌面的大图、四个操作和固定的应用">
             <div class="home-side">
+              <div class="home-id">输入 ID 连接<b>→</b></div>
+              <div class="home-label">设备</div>
+              <div class="home-devs">
+                <span class="on"><svg class="ico"><use href="#i-windows"/></svg>办公室电脑</span>
+                <span><svg class="ico"><use href="#i-apple"/></svg>家里的 Mac</span>
+                <span><svg class="ico"><use href="#i-windows"/></svg>实验室工作站</span>
+                <span><svg class="ico"><use href="#i-devices"/></svg>全部设备</span>
+              </div>
+              <div class="home-label low">你的桌面</div>
               <div class="desk-card">
-                <h4>你的桌面</h4>
                 <label>ID</label>
                 <div class="pw id">123 456 789<span>⧉</span></div>
                 <label>一次性密码</label>
                 <div class="pw">k7p2x9<span>⧉</span></div>
                 <div class="desk-status">就绪</div>
               </div>
-              <div class="home-settings hl"><svg class="ico"><use href="#i-gear"/></svg>设置</div>
+              <div class="home-settings"><svg class="ico"><use href="#i-gear"/></svg>设置</div>
             </div>
             <div class="home-main">
-              <h4>连接远程桌面</h4>
-              <div class="connect"><span>输入对方 ID</span><b>连接</b></div>
-              <h4>最近访问过</h4>
-              <div class="peers">
-                <div class="peer"><div class="peer-shot"></div><p>办公室电脑<small>Windows</small></p></div>
-                <div class="peer"><div class="peer-shot"></div><p>家里的 Mac<small>macOS</small></p></div>
-                <div class="peer"><div class="peer-shot"></div><p>实验室工作站<small>Windows</small></p></div>
-                <div class="peer"><div class="peer-shot"></div><p>客厅主机<small>Linux</small></p></div>
+              <h4>办公室电脑<small>•••</small></h4>
+              <div class="dev-card">
+                <div class="dev-cover">进入桌面 →</div>
+                <div class="dev-acts"><span>文件传输</span><span>仅观看</span><span>终端</span><span>端口转发</span></div>
               </div>
+              <div class="home-label">应用</div>
+              <div class="dev-apps"><span><i>=</i>计算器</span><span><i>X</i>Excel</span><span class="add"><i>+</i>添加</span></div>
             </div>
           </div>
         </div>
         <div class="story-copy">
           <p class="eyebrow">07–08 · Home &amp; settings</p>
-          <h2>主页更清楚，设置也找得到。</h2>
-          <p>本机的 ID、密码和服务状态集中放在左侧的“你的桌面”卡片里，ID 和密码旁边各有一个复制按钮。设置不再藏在不显眼的图标后面，而是固定在左下角，带着文字。</p>
+          <h2>打开就是你的设备，设置也找得到。</h2>
+          <p>左边列出最近用过的设备，选中一台，右边就是它的页面：点大图进入桌面，下面是文件传输、仅观看、终端和端口转发，再往下是固定的应用。设置固定在左下角，带着文字。</p>
           <ul class="story-points">
-            <li>服务是否就绪直接显示在卡片底部，不用再看状态栏。</li>
+            <li>大图用的是对方的桌面壁纸，连过一次之后就会显示（需要被控端是 Windows 并装了本版本，其他设备用默认图）。</li>
+            <li>点“全部设备”看完整列表：最近访问过、收藏、已发现和地址簿都在里面。</li>
+            <li>本机的 ID、一次性密码和服务状态放在“你的桌面”卡片里，旁边就是复制按钮。</li>
             <li>点“设置”后在主窗口内打开，不会多出一个标签页；点“‹ 主页”回来。</li>
             <li>设置页改成 macOS 风格：分组的圆角列表、灰色小标题、右侧开关。</li>
           </ul>
@@ -817,7 +909,7 @@
           <p class="lede">pride7 版是个人维护的修改版本，与 RustDesk 官方无关。下面是它和官方版之间的关系。</p>
         </div>
         <div class="more-grid">
-          <article class="more-item"><span class="feature-icon" aria-hidden="true"><svg class="ico"><use href="#i-link"/></svg></span><h3>与官方版互通</h3><p>可以连接安装官方 RustDesk 的设备，对方也能连你。界面上的改动只需控制端安装本版本；“远程系统缩放”、拉其他屏的窗口和调对方扬声器音量需要被控端也安装。</p></article>
+          <article class="more-item"><span class="feature-icon" aria-hidden="true"><svg class="ico"><use href="#i-link"/></svg></span><h3>与官方版互通</h3><p>可以连接安装官方 RustDesk 的设备，对方也能连你。界面上的改动只需控制端安装本版本；应用窗口、“远程系统缩放”、拉其他屏的窗口和调对方扬声器音量需要被控端也安装。</p></article>
           <article class="more-item"><span class="feature-icon" aria-hidden="true"><svg class="ico"><use href="#i-server"/></svg></span><h3>服务器</h3><p>默认使用 RustDesk 的公共服务器。官方现在要求控制端（电脑或手机）先登录：在“设置 → 账户 → 登录”用 Google 或 GitHub 账号免费登录，被控端暂时不需要。也可以在“设置 → 网络”里填写自建的服务器。</p></article>
           <article class="more-item"><span class="feature-icon" aria-hidden="true"><svg class="ico"><use href="#i-shield"/></svg></span><h3>更新方式</h3><p>本版本不检查官方更新，不会被官方版本自动覆盖。电脑版的“关于”页和手机版的设置里可以检查本版本的更新，有新版本时下载并覆盖安装即可。从 pride7.9 起还会同时询问一台国内的镜像服务器，在国内可以选“国内下载”。</p></article>
           <article class="more-item"><span class="feature-icon" aria-hidden="true"><svg class="ico"><use href="#i-code"/></svg></span><h3>开源与声明</h3><p>基于 RustDesk 源代码修改，按 AGPL-3.0 开源，完整源代码在 GitHub。本版本的问题请不要反馈给 RustDesk 官方。</p></article>
@@ -830,7 +922,7 @@
         <div class="download-card">
           <p class="eyebrow">Download</p>
           <h2>下载 RustDesk pride7 版。</h2>
-          <p>安装包通过 GitHub Releases 发布，免费使用。目前提供 Windows（64 位）、Apple 芯片 Mac、安卓手机和 iPhone / iPad 四个版本。</p>
+          <p>安装包通过 GitHub Releases 发布，免费使用。目前提供 Windows（64 位）、Apple 芯片 Mac、安卓手机和 iPhone / iPad 四个版本。手机版暂时停在 pride7.8，请到<a href="https://github.com/pride7/rustdesk/releases/tag/v1.5.5-pride7.8" target="_blank" rel="noopener">它的发布页</a>下载，可以和新的电脑版一起用。</p>
           <div class="platforms" aria-label="可用平台"><span data-os="Windows">Windows · x64</span><span data-os="macOS">macOS · Apple 芯片</span><span data-os="Android">Android · 控制端</span><span data-os="iOS">iOS · 自行签名</span></div>
           <div class="actions">
             <a class="button button-primary" id="download-latest" href="https://github.com/pride7/rustdesk/releases/latest" target="_blank" rel="noopener">下载最新版本 <span aria-hidden="true">↗</span></a>
@@ -863,6 +955,7 @@
       const os = /Android/i.test(ua) ? 'Android' : /iPhone|iPad|iPod/i.test(ua) ? 'iOS' : /Mac/i.test(ua) ? 'macOS' : /Win/i.test(ua) ? 'Windows' : '';
       if (os) {
         document.querySelectorAll(`.platforms [data-os="${os}"]`).forEach(el => el.classList.add('is-current'));
+        if (os === 'Android' || os === 'iOS') document.getElementById('download-latest').href = 'https://github.com/pride7/rustdesk/releases/tag/v1.5.5-pride7.8';
         document.getElementById('download-latest').firstChild.textContent = os === 'Android' ? '下载安卓版 ' : `下载 ${os} 版 `;
       }
 
