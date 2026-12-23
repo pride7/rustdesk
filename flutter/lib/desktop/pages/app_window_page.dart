@@ -2,6 +2,7 @@
 // see `app_window_model.dart`.
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:flutter/material.dart';
@@ -62,12 +63,34 @@ Future<void> restoreAppWindowFrame(
       }
     }
   }
-  await restoreWindowPosition(WindowType.AppWindow, windowId: windowId);
+  if (bind
+      .getLocalFlutterOption(k: windowFramePrefix + WindowType.AppWindow.name)
+      .isEmpty) {
+    await _setFirstFrame(window);
+  } else {
+    await restoreWindowPosition(WindowType.AppWindow, windowId: windowId);
+  }
   final others = params['others'] as int? ?? 0;
   if (others > 0 && !await window.isMaximized()) {
     final frame = await window.getFrame();
     await window.setFrame(frame.shift(Offset(30.0 * others, 30.0 * others)));
   }
+}
+
+/// The usual first size of a window is in pixels, too small for most apps on a
+/// scaled screen.
+Future<void> _setFirstFrame(WindowController window) async {
+  final center = (await window.getFrame()).center;
+  final screens = await window_size.getScreenList();
+  if (screens.isEmpty) return;
+  final screen = screens.firstWhere((s) => s.frame.contains(center),
+      orElse: () => screens.first);
+  final scale = isWindows ? screen.scaleFactor : 1.0;
+  final area = screen.visibleFrame;
+  await window.setFrame(Rect.fromCenter(
+      center: area.center,
+      width: min(1120 * scale, area.width * 0.9),
+      height: min(760 * scale, area.height * 0.9)));
 }
 
 class DesktopAppWindowScreen extends StatelessWidget {
@@ -168,21 +191,25 @@ class _AppWindowPageState extends State<AppWindowPage>
       ),
     ));
     RemoteCountState.find().value = _tabController.length;
+    // The title is built before the page, which has the model.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  // Closing fails while a message box is being closed.
+  Future<void> _closeEmpty() async {
+    final window = WindowController.fromWindowId(_windowId);
+    for (var i = 0;
+        i < 20 && _tabController.length == 0 && !await window.isHidden();
+        i++) {
+      await window.close();
+      await Future.delayed(const Duration(milliseconds: 100));
+    }
   }
 
   void _onRemoved(String id) {
-    // Closing fails while a message box is being closed.
-    Future<void> close() async {
-      final window = WindowController.fromWindowId(_windowId);
-      for (var i = 0;
-          i < 20 && _tabController.length == 0 && !await window.isHidden();
-          i++) {
-        await window.close();
-        await Future.delayed(const Duration(milliseconds: 100));
-      }
-    }
-
-    if (_tabController.length == 0) close();
+    if (_tabController.length == 0) _closeEmpty();
     ConnectionTypeState.delete(id);
     RemoteCountState.find().value = _tabController.length;
   }
@@ -196,6 +223,9 @@ class _AppWindowPageState extends State<AppWindowPage>
       return false;
     }
     _tabController.clear();
+    // Closed from the taskbar, the window is shown and then hidden, but Windows
+    // may show it last.
+    Future.delayed(const Duration(milliseconds: 300), _closeEmpty);
     return true;
   }
 
@@ -328,6 +358,9 @@ class _AppWindowPageState extends State<AppWindowPage>
       child: Obx(() {
         final app = model.current.value;
         final title = model.title.value;
+        // The peer's name is known when these change.
+        model.phase.value;
+        model.picking.value;
         return Row(children: [
           if (app != null) ...[
             appIcon(app, 16),
@@ -342,8 +375,8 @@ class _AppWindowPageState extends State<AppWindowPage>
             const SizedBox(width: 10),
           ],
           DefaultTextStyle.merge(
-              style: TextStyle(
-                  fontSize: 12, color: Theme.of(context).hintColor),
+              style:
+                  TextStyle(fontSize: 12, color: Theme.of(context).hintColor),
               child: Text(model.peerLabel)),
         ]);
       }),

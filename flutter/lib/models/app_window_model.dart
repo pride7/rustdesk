@@ -119,7 +119,12 @@ class AppWindowModel {
     }
     switch (evt['state']) {
       case 'Opening':
-        phase.value = AppWindowPhase.opening;
+        // From these the window has gone, and the peer waits for another one of
+        // the app, as after a login.
+        phase.value = phase.value == AppWindowPhase.shown ||
+                phase.value == AppWindowPhase.paused
+            ? AppWindowPhase.closed
+            : AppWindowPhase.opening;
         break;
       case 'Shown':
         phase.value = AppWindowPhase.shown;

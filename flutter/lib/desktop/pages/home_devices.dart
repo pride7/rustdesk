@@ -511,8 +511,11 @@ class _DevicePaneState extends State<_DevicePane> {
       constraints: const BoxConstraints(maxWidth: _maxPaneWidth + 48),
       child: Row(
         children: [
-          PeerStatusPill(online: peer.online),
-          const SizedBox(width: 12),
+          // Whether an address is online is not known.
+          if (!peer.id.contains(RegExp('[.:]'))) ...[
+            PeerStatusPill(online: peer.online),
+            const SizedBox(width: 12),
+          ],
           Expanded(
             child: Row(
               children: [

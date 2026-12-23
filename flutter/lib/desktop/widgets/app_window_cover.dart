@@ -146,7 +146,7 @@ class _AppPickerState extends State<_AppPicker> {
     final theme = Theme.of(context);
     final peer = model.peerLabel;
     return Material(
-      color: theme.scaffoldBackgroundColor,
+      color: theme.colorScheme.background,
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),
@@ -186,15 +186,14 @@ class _AppPickerState extends State<_AppPicker> {
                   decoration: InputDecoration(
                     isDense: true,
                     filled: true,
-                    fillColor: theme.hintColor.withOpacity(0.08),
+                    fillColor: theme.scaffoldBackgroundColor,
                     prefixIcon: const Icon(Icons.search, size: 18),
                     hintText: translate('Search apps'),
                     border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(9),
-                        borderSide: BorderSide.none),
+                        borderRadius: BorderRadius.circular(9)),
                     enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(9),
-                        borderSide: BorderSide.none),
+                        borderSide: BorderSide(color: theme.dividerColor)),
                   ),
                 ),
                 Expanded(child: Obx(() => _list(context))),
@@ -259,18 +258,15 @@ class _AppPickerState extends State<_AppPicker> {
                 color: theme.hintColor)),
       ),
       Material(
-        color: theme.cardColor,
+        color: theme.scaffoldBackgroundColor,
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
-            side: BorderSide(color: theme.dividerColor.withOpacity(0.5))),
+            side: BorderSide(color: theme.dividerColor)),
         child: Column(children: [
           for (var i = 0; i < apps.length; i++) ...[
             if (i > 0)
-              Divider(
-                  height: 1,
-                  indent: 52,
-                  color: theme.dividerColor.withOpacity(0.5)),
+              Divider(height: 1, indent: 52, color: theme.dividerColor),
             _AppRow(model: model, app: apps[i]),
           ]
         ]),
@@ -380,7 +376,8 @@ void showDesktopDraft(FFI ffi) {
       actions: [
         dialogButton('Close', onPressed: close, isOutline: true),
         dialogButton('Send', onPressed: () => send(), isOutline: true),
-        dialogButton('Send and press Enter', onPressed: () => send(enter: true)),
+        dialogButton('Send and press Enter',
+            onPressed: () => send(enter: true)),
       ],
       onCancel: close,
     );
