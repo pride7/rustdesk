@@ -1084,7 +1084,7 @@ class _Safety extends StatefulWidget {
 class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
   @override
   bool get wantKeepAlive => true;
-  bool locked = bind.mainIsInstalled();
+  bool locked = settingsLockedAtFirst();
   final scrollController = ScrollController();
 
   @override
@@ -1850,7 +1850,7 @@ class _Network extends StatefulWidget {
 class _NetworkState extends State<_Network> with AutomaticKeepAliveClientMixin {
   @override
   bool get wantKeepAlive => true;
-  bool locked = !isWeb && bind.mainIsInstalled();
+  bool locked = settingsLockedAtFirst();
 
   final scrollController = ScrollController();
 
@@ -3221,6 +3221,14 @@ Widget _SubLabeledWidget(BuildContext context, String label, Widget child,
     ],
   ).marginOnly(left: _kContentHSubMargin);
 }
+
+// Upstream always asks for administrator rights before these pages can be
+// used. Here only a PIN keeps them locked, or an administrator who disabled
+// the PIN.
+bool settingsLockedAtFirst() =>
+    !isWeb &&
+    bind.mainIsInstalled() &&
+    (isUnlockPinDisabled() || bind.mainGetUnlockPin().isNotEmpty);
 
 Widget _lock(
   bool locked,
