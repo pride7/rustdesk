@@ -221,3 +221,89 @@ class _CardAction extends StatelessWidget {
     );
   }
 }
+
+/// Something that needs the user, such as a missing permission.
+class _NoticeCard extends StatelessWidget {
+  final String title;
+  final String content;
+  final String btnText;
+  final VoidCallback onPressed;
+  final String? help;
+  final String? link;
+  final VoidCallback? onClose;
+
+  const _NoticeCard(
+      {required this.title,
+      required this.content,
+      required this.btnText,
+      required this.onPressed,
+      this.help,
+      this.link,
+      this.onClose});
+
+  @override
+  Widget build(BuildContext context) {
+    final help = this.help;
+    final link = this.link;
+    final onClose = this.onClose;
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Theme.of(context).scaffoldBackgroundColor,
+        borderRadius: BorderRadius.circular(_LeftPaneStyle.radius),
+        border: Border.all(color: Theme.of(context).dividerColor),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (title.isNotEmpty || onClose != null)
+            Row(
+              children: [
+                const Icon(Icons.error_outline_rounded,
+                    size: 17, color: Color(0xFFF08A00)),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    translate(title),
+                    style: const TextStyle(
+                        fontSize: 14, fontWeight: FontWeight.w600),
+                  ),
+                ),
+                if (onClose != null)
+                  _CardAction(
+                      icon: Icons.close_rounded,
+                      tooltip: 'Close',
+                      onTap: onClose),
+              ],
+            ).marginOnly(bottom: 6),
+          if (content.isNotEmpty)
+            Text(
+              translate(content),
+              style: TextStyle(
+                  fontSize: 12.5,
+                  height: 1.45,
+                  color: _LeftPaneStyle.muted(context)),
+            ),
+          if (btnText.isNotEmpty)
+            SettingButton(
+              label: translate(btnText),
+              color: MyTheme.accent,
+              onPressed: onPressed,
+            ).marginOnly(top: 12),
+          if (help != null && link != null)
+            Center(
+              child: InkWell(
+                onTap: () => launchUrl(Uri.parse(link)),
+                child: Text(
+                  translate(help),
+                  style: TextStyle(
+                      fontSize: 12, color: _LeftPaneStyle.muted(context)),
+                ),
+              ),
+            ).marginOnly(top: 8),
+        ],
+      ),
+    );
+  }
+}

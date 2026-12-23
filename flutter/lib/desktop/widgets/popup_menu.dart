@@ -900,7 +900,7 @@ class _PopupSubMenuItemState<T> extends State<_PopupSubMenuItem<T>> {
           child: TextButton(
             onPressed: widget.enabled.value ? _openSubmenu : null,
             style: ButtonStyle(
-              shape: const MaterialStatePropertyAll(RoundedRectangleBorder()),
+              shape: const MaterialStatePropertyAll(mod_menu.kMenuPillShape),
               backgroundColor: MaterialStateProperty.resolveWith((states) =>
                   !states.contains(MaterialState.disabled) &&
                           (_submenuOpen ||

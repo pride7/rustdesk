@@ -5,6 +5,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_hbb/common.dart';
+import 'package:flutter_hbb/desktop/widgets/setting_rows.dart';
 import 'package:flutter_hbb/utils/http_service.dart' as http;
 import 'package:url_launcher/url_launcher_string.dart';
 
@@ -181,15 +182,13 @@ class Pride7UpdateRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        SelectionArea(child: Text('pride7: $kPride7Release')),
-        const SizedBox(width: 12),
-        TextButton(
-          onPressed: () => checkPride7Update(gFFI.dialogManager),
-          child: Text(translate('Check for updates')),
-        ),
-      ],
+    return SettingRow(
+      label: 'pride7',
+      note: const SelectionArea(child: Text(kPride7Release)),
+      trailing: SettingButton(
+        label: translate('Check for updates'),
+        onPressed: () => checkPride7Update(gFFI.dialogManager),
+      ),
     );
   }
 }
