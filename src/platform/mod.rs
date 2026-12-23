@@ -11,7 +11,7 @@ pub mod windows;
 #[cfg(windows)]
 pub mod win_app_capture;
 #[cfg(windows)]
-pub mod win_app_icon;
+pub mod win_app_list;
 
 #[cfg(windows)]
 pub mod win_app_window;

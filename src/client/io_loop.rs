@@ -2521,7 +2521,7 @@ impl<T: InvokeUiSession> Remote<T> {
                                 serde_json::json!({
                                     "name": a.name,
                                     "path": a.path,
-                                    "shortcut": a.shortcut,
+                                    "app_id": a.app_id,
                                     "window": a.window,
                                     "title": a.title,
                                     "icon": crate::encode64(&a.icon),

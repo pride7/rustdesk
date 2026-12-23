@@ -25,7 +25,7 @@ import 'package:window_size/window_size.dart' as window_size;
 const _kFramesOption = 'pride7-app-window-frames';
 const _kMaxFrames = 60;
 
-String _frameKey(String id, PeerAppInfo app) => '$id/${app.path.toLowerCase()}';
+String _frameKey(String id, PeerAppInfo app) => '$id/${app.key}';
 
 Map<String, dynamic> _frames() {
   try {
@@ -214,10 +214,10 @@ class _AppWindowPageState extends State<AppWindowPage>
       final args = jsonDecode(call.arguments);
       final model = _model;
       if (model == null || model.ffi.id != args['id']) return false;
-      final path = model.current.value?.path ?? '';
-      if (path.toLowerCase() != (args['path'] as String).toLowerCase()) {
-        return false;
-      }
+      final app = args['app'] == null
+          ? null
+          : PeerAppInfo.fromJson(args['app'] as Map<String, dynamic>);
+      if (model.current.value?.key != app?.key) return false;
       unawaited(windowOnTop(_windowId));
       return true;
     } else if (call.method == 'onDestroy') {

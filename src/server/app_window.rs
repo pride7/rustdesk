@@ -12,7 +12,7 @@ use super::{
 };
 use crate::platform::{
     win_app_capture::{AppCapturer, Frames, STATE_RUNNING},
-    win_app_icon,
+    win_app_list,
     win_app_window::{self, Placement, Shown},
     windows::{desktop_changed, run_as_user},
 };
@@ -53,7 +53,6 @@ pub fn create_capturer(conn_id: i32) -> ResultType<AppCapturer> {
 }
 
 enum Command {
-    List,
     Open(OpenAppWindow),
     Resize(AppWindowSize),
 }
@@ -64,10 +63,13 @@ struct Shared {
     // The desktop does not take input, so none may go to what covers it.
     paused: AtomicBool,
     closed: AtomicBool,
+    listing: AtomicBool,
 }
 
 pub struct AppWindowSession {
     conn_id: i32,
+    conn: ConnInner,
+    shared: Arc<Shared>,
     commands: Sender<Command>,
 }
 
@@ -134,7 +136,7 @@ impl AppWindowSession {
         let (commands, receiver) = channel();
         let shared = Arc::new(Shared::default());
         let keeper = Keeper {
-            conn,
+            conn: conn.clone(),
             server,
             shared: shared.clone(),
             size: None,
@@ -142,9 +144,14 @@ impl AppWindowSession {
             lost: None,
             state: State::Opening,
         };
-        SHARED.lock().unwrap().insert(conn_id, shared);
+        SHARED.lock().unwrap().insert(conn_id, shared.clone());
         std::thread::spawn(move || keeper.run(receiver));
-        Self { conn_id, commands }
+        Self {
+            conn_id,
+            conn,
+            shared,
+            commands,
+        }
     }
 
     fn command(&self, command: Command) {
@@ -153,8 +160,29 @@ impl AppWindowSession {
         }
     }
 
+    // In a thread of its own, so that a window can be opened meanwhile.
     pub fn list(&self) {
-        self.command(Command::List);
+        if self.shared.listing.swap(true, Ordering::Relaxed) {
+            return;
+        }
+        let (mut conn, shared) = (self.conn.clone(), self.shared.clone());
+        std::thread::spawn(move || {
+            let mut sent = false;
+            let read = win_app_list::read(
+                || shared.closed.load(Ordering::Relaxed),
+                |targets| {
+                    sent = true;
+                    send_list(&mut conn, targets);
+                },
+            );
+            if let Err(e) = read {
+                log::warn!("Failed to list the programs: {}", e);
+                if !sent {
+                    send_list(&mut conn, Vec::new());
+                }
+            }
+            shared.listing.store(false, Ordering::Relaxed);
+        });
     }
 
     pub fn open(&self, open: OpenAppWindow) {
@@ -206,16 +234,6 @@ impl Keeper {
     fn run(mut self, commands: Receiver<Command>) {
         loop {
             match commands.recv_timeout(TICK) {
-                Ok(Command::List) => {
-                    let mut targets = win_app_window::list();
-                    self.send_list(targets.clone());
-                    for target in targets.iter_mut() {
-                        if let Ok(png) = win_app_icon::png(&target.path) {
-                            target.icon = png.into();
-                        }
-                    }
-                    self.send_list(targets);
-                }
                 Ok(Command::Open(open)) => {
                     self.stop();
                     self.lost = None;
@@ -378,15 +396,6 @@ impl Keeper {
         self.send(misc);
     }
 
-    fn send_list(&mut self, targets: Vec<AppWindowTarget>) {
-        let mut misc = Misc::new();
-        misc.set_app_windows(AppWindowTargets {
-            targets,
-            ..Default::default()
-        });
-        self.send(misc);
-    }
-
     fn send_size(&mut self, size: (usize, usize)) {
         if let Some(msg) = size_msg(size.0, size.1) {
             self.conn.send(Arc::new(msg));
@@ -398,6 +407,17 @@ impl Keeper {
         msg.set_misc(misc);
         self.conn.send(Arc::new(msg));
     }
+}
+
+fn send_list(conn: &mut ConnInner, targets: Vec<AppWindowTarget>) {
+    let mut misc = Misc::new();
+    misc.set_app_windows(AppWindowTargets {
+        targets,
+        ..Default::default()
+    });
+    let mut msg = Message::new();
+    msg.set_misc(misc);
+    conn.send(Arc::new(msg));
 }
 
 /// Tells the controller the size of the window, its display 0.

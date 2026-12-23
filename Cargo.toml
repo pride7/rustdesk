@@ -146,7 +146,10 @@ windows = { version = "0.61", features = [
     "Win32_Media_Audio_Endpoints",
     "Win32_Security",
     "Win32_Security_Authorization",
+    "Win32_Storage_EnhancedStorage",
     "Win32_Storage_FileSystem",
+    "Win32_Storage_Packaging",
+    "Win32_Storage_Packaging_Appx",
     "Win32_Storage_Xps",
     "Win32_System",
     "Win32_System_Com",
@@ -167,6 +170,7 @@ windows = { version = "0.61", features = [
     "Win32_System_WindowsProgramming",
     "Win32_UI_HiDpi",
     "Win32_UI_Shell",
+    "Win32_UI_Shell_PropertiesSystem",
     "Win32_UI_WindowsAndMessaging",
 ] }
 winreg = "0.11"

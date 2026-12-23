@@ -13,10 +13,10 @@ const kPinnedAppsOption = 'pride7-pinned-app-windows';
 
 class PeerAppInfo {
   final String name;
-  // The program, for finding its windows.
+  // The program, for finding its windows, empty for a store app.
   final String path;
-  // The Start menu shortcut that starts it, if any.
-  final String shortcut;
+  // Its name in the peer's folder of all apps, for starting it.
+  final String appId;
   // An open window of it, 0 for none.
   final int window;
   final String title;
@@ -25,7 +25,7 @@ class PeerAppInfo {
   const PeerAppInfo(
       {required this.name,
       required this.path,
-      this.shortcut = '',
+      this.appId = '',
       this.window = 0,
       this.title = '',
       this.icon = ''});
@@ -33,7 +33,7 @@ class PeerAppInfo {
   factory PeerAppInfo.fromJson(Map<String, dynamic> m) => PeerAppInfo(
         name: m['name'] as String? ?? '',
         path: m['path'] as String? ?? '',
-        shortcut: m['shortcut'] as String? ?? '',
+        appId: m['app_id'] as String? ?? '',
         window: m['window'] as int? ?? 0,
         title: m['title'] as String? ?? '',
         icon: m['icon'] as String? ?? '',
@@ -42,11 +42,14 @@ class PeerAppInfo {
   Map<String, dynamic> toJson() => {
         'name': name,
         'path': path,
-        'shortcut': shortcut,
+        'app_id': appId,
         'window': window,
         'title': title,
         'icon': icon,
       };
+
+  /// The same for every window of the app.
+  String get key => (appId.isEmpty ? path : appId).toLowerCase();
 }
 
 Map<String, dynamic> _readPinned() {
@@ -66,7 +69,7 @@ List<PeerAppInfo> pinnedAppsOf(String peerId) => [
 Future<void> setAppPinned(String peerId, PeerAppInfo app, bool pinned) async {
   final all = _readPinned();
   final apps = pinnedAppsOf(peerId)
-      .where((a) => a.path.toLowerCase() != app.path.toLowerCase())
+      .where((a) => a.key != app.key)
       .toList();
   if (pinned) apps.add(app);
   all[peerId] = [
@@ -77,8 +80,8 @@ Future<void> setAppPinned(String peerId, PeerAppInfo app, bool pinned) async {
       key: kPinnedAppsOption, value: jsonEncode(all));
 }
 
-bool isAppPinned(String peerId, PeerAppInfo app) => pinnedAppsOf(peerId)
-    .any((a) => a.path.toLowerCase() == app.path.toLowerCase());
+bool isAppPinned(String peerId, PeerAppInfo app) =>
+    pinnedAppsOf(peerId).any((a) => a.key == app.key);
 
 /// Opens `app` of the peer in a window of its own.
 Future<void> openAppWindow(

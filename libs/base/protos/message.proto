@@ -651,10 +651,10 @@ message AppWindowLogin {}
 
 message AppWindowTarget {
   string name = 1;
-  // The program, for finding its windows.
+  // The program, for finding its windows, empty for a store app.
   string path = 2;
-  // The Start menu shortcut that starts it, if any.
-  string shortcut = 3;
+  // Its name in the peer's folder of all apps, for starting it.
+  string app_id = 3;
   // An open window of it, 0 for none.
   int64 window = 4;
   string title = 5;

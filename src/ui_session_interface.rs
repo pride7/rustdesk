@@ -1702,7 +1702,7 @@ impl<T: InvokeUiSession> Session<T> {
                 target: Some(AppWindowTarget {
                     name: text("name"),
                     path: text("path"),
-                    shortcut: text("shortcut"),
+                    app_id: text("app_id"),
                     window: v["window"].as_i64().unwrap_or_default(),
                     ..Default::default()
                 })

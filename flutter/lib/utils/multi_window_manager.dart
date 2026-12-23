@@ -417,7 +417,7 @@ class RustDeskMultiWindowManager {
       if (await DesktopMultiWindow.invokeMethod(
               windowId,
               kWindowEventActiveSession,
-              jsonEncode({'id': remoteId, 'path': app?['path'] ?? ''})) ==
+              jsonEncode({'id': remoteId, 'app': app})) ==
           true) {
         return;
       }

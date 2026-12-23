@@ -847,7 +847,7 @@ class _PinnedAppsState extends State<_PinnedApps> {
             children: [
               for (final app in pinnedAppsOf(widget.peerId))
                 _AppTile(
-                  key: ValueKey(app.path),
+                  key: ValueKey(app.key),
                   app: app,
                   onTap: () => openAppWindow(context, widget.peerId, app),
                   onRemove: () async {

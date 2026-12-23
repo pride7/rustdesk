@@ -113,7 +113,7 @@ class AppWindowModel {
       final app = current.value;
       if (app != null && app.icon.isEmpty) {
         current.value =
-            apps.value!.firstWhereOrNull((a) => a.path == app.path) ?? app;
+            apps.value!.firstWhereOrNull((a) => a.key == app.key) ?? app;
       }
       return;
     }
