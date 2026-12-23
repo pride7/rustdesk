@@ -9,6 +9,7 @@ import 'package:flutter_hbb/common/widgets/peers_view.dart';
 import 'package:flutter_hbb/common/widgets/peer_card.dart';
 import 'package:flutter_hbb/consts.dart';
 import 'package:flutter_hbb/desktop/widgets/popup_menu.dart';
+import 'package:flutter_hbb/desktop/widgets/setting_rows.dart';
 import 'package:flutter_hbb/desktop/widgets/material_mod_popup_menu.dart'
     as mod_menu;
 import 'package:flutter_hbb/desktop/widgets/tabbar_widget.dart';
@@ -910,12 +911,31 @@ class _PeerViewDropdownState extends State<PeerViewDropdown> {
           final y = details.globalPosition.dy;
           menuPos = RelativeRect.fromLTRB(x, y, x, y);
         },
-        onTap: () => showMenu(
+        onTap: () => isDesktop || isWebDesktop
+            ? _pickView(types, menuPos)
+            : showMenu(
               context: context,
               position: menuPos,
               items: items,
               elevation: 8,
             ));
+  }
+
+  Future<void> _pickView(List<PeerUiType> types, RelativeRect position) async {
+    if (isOptionFixed(kOptionPeerCardUiType)) return;
+    final i = await showChoices(
+      context,
+      labels: ['Big tiles', 'Small tiles', 'List'].map(translate).toList(),
+      selected: types.indexOf(peerCardUiType.value),
+      position: position,
+    );
+    if (i == null) return;
+    peerCardUiType.value = types[i];
+    if (mounted) setState(() {});
+    await bind.setLocalFlutterOption(
+      k: kOptionPeerCardUiType,
+      v: peerCardUiType.value.index.toString(),
+    );
   }
 }
 
@@ -986,12 +1006,29 @@ class _PeerSortDropdownState extends State<PeerSortDropdown> {
         final y = details.globalPosition.dy;
         menuPos = RelativeRect.fromLTRB(x, y, x, y);
       },
-      onTap: () => showMenu(
+      onTap: () => isDesktop || isWebDesktop
+          ? _pickSort(menuPos)
+          : showMenu(
         context: context,
         position: menuPos,
         items: items,
         elevation: 8,
       ),
+    );
+  }
+
+  Future<void> _pickSort(RelativeRect position) async {
+    final i = await showChoices(
+      context,
+      labels: PeerSortType.values.map(translate).toList(),
+      selected: PeerSortType.values.indexOf(peerSort.value),
+      position: position,
+    );
+    if (i == null) return;
+    peerSort.value = PeerSortType.values[i];
+    await bind.setLocalFlutterOption(
+      k: kOptionPeerSorting,
+      v: peerSort.value,
     );
   }
 }

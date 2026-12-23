@@ -25,11 +25,15 @@ const double _kMenuDividerHeight = 16.0;
 const double _kMenuMinWidth = 2.0 * _kMenuWidthStep;
 const double _kMenuMaxWidth = double.infinity;
 // const double _kMenuVerticalPadding = 8.0;
-const double _kMenuVerticalPadding = 8.0;
+const double _kMenuVerticalPadding = 6.0;
 const double _kMenuWidthStep = 0.0;
 //const double _kMenuScreenPadding = 8.0;
 const double _kMenuScreenPadding = 0.0;
 const double _kDefaultIconSize = 24.0;
+
+/// The rows are inset by [_kMenuVerticalPadding], and the hovered one is a pill.
+const kMenuPillShape = RoundedRectangleBorder(
+    borderRadius: BorderRadius.all(Radius.circular(6.0)));
 
 /// Used to configure how the [PopupMenuButton] positions its popup menu.
 enum PopupMenuPosition {
@@ -394,7 +398,7 @@ class PopupMenuItemState<T, W extends PopupMenuItem<T>> extends State<W> {
           focusNode: focusNode,
           onPressed: widget.enabled ? handleTap : null,
           style: ButtonStyle(
-            shape: const MaterialStatePropertyAll(RoundedRectangleBorder()),
+            shape: const MaterialStatePropertyAll(kMenuPillShape),
             overlayColor: MaterialStateProperty.resolveWith((states) {
               final color = theme.colorScheme.onSurface;
               if (states.contains(MaterialState.pressed)) {
@@ -644,9 +648,7 @@ class _PopupMenu<T> extends StatelessWidget {
           explicitChildNodes: true,
           label: semanticLabel,
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(
-              vertical: _kMenuVerticalPadding,
-            ),
+            padding: const EdgeInsets.all(_kMenuVerticalPadding),
             controller: ScrollController(),
             child: ListBody(children: children),
           ),
@@ -1037,9 +1039,7 @@ class PopupMenu<T> extends StatelessWidget {
           explicitChildNodes: true,
           label: semanticLabel,
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(
-              vertical: _kMenuVerticalPadding,
-            ),
+            padding: const EdgeInsets.all(_kMenuVerticalPadding),
             controller: ScrollController(),
             child: ListBody(children: children),
           ),

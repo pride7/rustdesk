@@ -38,6 +38,7 @@ import 'desktop/pages/remote_page.dart' as desktop_remote;
 import 'desktop/pages/file_manager_page.dart' as desktop_file_manager;
 import 'desktop/pages/view_camera_page.dart' as desktop_view_camera;
 import 'package:flutter_hbb/desktop/widgets/remote_toolbar.dart';
+import 'package:flutter_hbb/desktop/widgets/setting_rows.dart';
 import 'models/model.dart';
 import 'models/platform_model.dart';
 
@@ -369,6 +370,21 @@ class MyTheme {
     }),
   );
 
+  // A lighter line than the default one, in every state.
+  static InputBorder _inputBorder(Color line) =>
+      MaterialStateOutlineInputBorder.resolveWith((states) {
+        final focused = states.contains(MaterialState.focused);
+        return OutlineInputBorder(
+          borderRadius: BorderRadius.circular(8),
+          borderSide: BorderSide(
+            color: states.contains(MaterialState.error)
+                ? Colors.red
+                : (focused ? accent : line),
+            width: focused ? 1.5 : 1,
+          ),
+        );
+      });
+
   static ThemeData lightTheme = ThemeData(
     // https://stackoverflow.com/questions/77537315/after-upgrading-to-flutter-3-16-the-app-bar-background-color-button-size-and
     useMaterial3: false,
@@ -395,9 +411,7 @@ class MyTheme {
             fillColor: grayBg,
             filled: true,
             isDense: true,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-            ),
+            border: _inputBorder(Color(0xFFD9D9DC)),
           )
         : null,
     textTheme: const TextTheme(
@@ -460,7 +474,7 @@ class MyTheme {
               color: (isDesktop || isWebDesktop)
                   ? Color(0xFFECECEC)
                   : Colors.transparent),
-          borderRadius: BorderRadius.all(Radius.circular(8.0)),
+          borderRadius: BorderRadius.all(Radius.circular(10.0)),
         )),
   ).copyWith(
     extensions: <ThemeExtension<dynamic>>[
@@ -493,9 +507,7 @@ class MyTheme {
             fillColor: Color(0xFF24252B),
             filled: true,
             isDense: true,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(8),
-            ),
+            border: _inputBorder(Colors.white24),
           )
         : null,
     textTheme: const TextTheme(
@@ -567,7 +579,7 @@ class MyTheme {
     popupMenuTheme: PopupMenuThemeData(
         shape: RoundedRectangleBorder(
       side: BorderSide(color: Colors.white24),
-      borderRadius: BorderRadius.all(Radius.circular(8.0)),
+      borderRadius: BorderRadius.all(Radius.circular(10.0)),
     )),
   ).copyWith(
     extensions: <ThemeExtension<dynamic>>[
@@ -3717,6 +3729,20 @@ class ComboBox extends StatelessWidget {
     }
     var ref = values[index].obs;
     current = keys[index];
+    if (isDesktop || isWebDesktop) {
+      return PopupSelect(
+        keys: keys,
+        labels: values,
+        current: current,
+        expanded: true,
+        onChanged: enabled
+            ? (key) {
+                current = key;
+                onChanged(key);
+              }
+            : null,
+      ).marginOnly(bottom: 5);
+    }
     return Container(
       decoration: BoxDecoration(
         border: Border.all(

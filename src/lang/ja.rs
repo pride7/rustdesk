@@ -930,5 +930,8 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("The program shows no window", "プログラムのウィンドウが表示されません"),
         ("The program is not installed", "このプログラムはインストールされていません"),
         ("The window cannot be captured", "このウィンドウの画面を取り込めません"),
+        ("Access mode", "アクセスモード"),
+        ("Connection approval", "接続の承認方法"),
+        ("Password type", "パスワードの種類"),
     ].iter().cloned().collect();
 }

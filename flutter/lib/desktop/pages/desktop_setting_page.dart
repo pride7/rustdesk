@@ -14,7 +14,9 @@ import 'package:flutter_hbb/common/widgets/keyboard_shortcuts/page_body.dart';
 import 'package:flutter_hbb/common/widgets/pride7_update.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_keyboard_shortcuts_page.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_tab_page.dart';
+import 'package:flutter_hbb/desktop/widgets/home_style.dart';
 import 'package:flutter_hbb/desktop/widgets/remote_toolbar.dart';
+import 'package:flutter_hbb/desktop/widgets/setting_rows.dart';
 import 'package:flutter_hbb/mobile/widgets/dialog.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:flutter_hbb/models/printer_model.dart';
@@ -29,17 +31,9 @@ import 'package:url_launcher/url_launcher_string.dart';
 import '../../common/widgets/dialog.dart';
 import '../../common/widgets/login.dart';
 
-const double _kTabWidth = 200;
-const double _kTabHeight = 42;
-const double _kCardFixedWidth = 540;
-const double _kCardLeftMargin = 15;
-const double _kContentHMargin = 15;
-const double _kContentHSubMargin = _kContentHMargin + 33;
-const double _kCheckBoxLeftMargin = 10;
-const double _kRadioLeftMargin = 10;
-const double _kListViewBottomMargin = 15;
+const double _kTabWidth = 240;
+const double _kCardMaxWidth = 720;
 const double _kTitleFontSize = 20;
-const double _kContentFontSize = 15;
 const Color _accentColor = MyTheme.accent;
 const String _kSettingPageControllerTag = 'settingPageController';
 const String _kSettingPageTabKeyTag = 'settingPageTabKey';
@@ -298,9 +292,9 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
           const VerticalDivider(width: 1),
           Expanded(
             child: Container(
-              color: Theme.of(context).colorScheme.background,
+              color: Theme.of(context).scaffoldBackgroundColor,
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _pageTitle(context),
                   Expanded(
@@ -363,37 +357,33 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        InkWell(
-          onTap: widget.onBack,
-          borderRadius: BorderRadius.circular(6),
-          hoverColor: MyTheme.color(context).highlight,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(2, 4, 8, 4),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.chevron_left, size: 20, color: _accentColor),
-                Text(translate('Home'),
-                    style: const TextStyle(fontSize: 14, color: _accentColor)),
-              ],
-            ),
-          ),
+        HomeSidebarItem(
+          leading: Icon(Icons.arrow_back_rounded,
+              size: 19, color: HomeStyle.muted(context)),
+          label: translate('Home'),
+          onTap: widget.onBack!,
         ),
         Text(
           translate('Settings'),
-          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
-        ).marginOnly(left: 6, top: 10, bottom: 12),
+          style: HomeStyle.heading(context),
+        ).marginOnly(left: 20, top: 14, bottom: 6),
       ],
-    ).marginOnly(left: 12, top: 14, right: 12);
+    ).marginOnly(top: 13);
   }
 
   Widget _pageTitle(BuildContext context) {
     return Obx(() {
       final tab = _settingTabs().firstWhereOrNull((t) => t.key == selectedTab.value);
-      return Text(
-        translate(tab?.label ?? ''),
-        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
-      ).marginOnly(left: _kCardLeftMargin + 4, top: 24, bottom: 2);
+      return SizedBox(
+        height: 60,
+        child: _centered(Align(
+          alignment: Alignment.centerLeft,
+          child: Text(
+            translate(tab?.label ?? ''),
+            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600),
+          ),
+        )),
+      );
     });
   }
 
@@ -408,43 +398,24 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
   Widget _listItem({required _TabInfo tab}) {
     return Obx(() {
       bool selected = tab.key == selectedTab.value;
-      return Container(
-        height: _kTabHeight,
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(8),
-          hoverColor: MyTheme.color(context).highlight,
-          onTap: () {
-            if (selectedTab.value != tab.key) {
-              int index = DesktopSettingPage.tabKeys.indexOf(tab.key);
-              if (index == -1) {
-                return;
-              }
-              controller.jumpToPage(index);
-            }
-            selectedTab.value = tab.key;
-          },
-          child: Container(
-            decoration: BoxDecoration(
-              color: selected ? _accentColor.withOpacity(0.12) : null,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Row(children: [
-              Icon(
-                selected ? tab.selected : tab.unselected,
-                color: selected ? _accentColor : null,
-                size: 18,
-              ).marginOnly(left: 10, right: 10),
-              Text(
-                translate(tab.label),
-                style: TextStyle(
-                    color: selected ? _accentColor : null,
-                    fontWeight: selected ? FontWeight.w500 : FontWeight.w400,
-                    fontSize: 14),
-              ),
-            ]),
-          ),
+      return HomeSidebarItem(
+        leading: Icon(
+          selected ? tab.selected : tab.unselected,
+          size: 19,
+          color: HomeStyle.muted(context),
         ),
+        label: translate(tab.label),
+        selected: selected,
+        onTap: () {
+          if (selectedTab.value != tab.key) {
+            int index = DesktopSettingPage.tabKeys.indexOf(tab.key);
+            if (index == -1) {
+              return;
+            }
+            controller.jumpToPage(index);
+          }
+          selectedTab.value = tab.key;
+        },
       );
     });
   }
@@ -471,17 +442,19 @@ class _GeneralState extends State<_General> {
     return ListView(
       controller: scrollController,
       children: [
-        if (!isWeb) service(),
-        theme(),
-        _Card(title: 'Language', children: [language()]),
-        if (!isWeb) hwcodec(),
-        if (!isWeb) audio(context),
+        _Card(title: '', children: [
+          if (!isWeb) service(),
+          theme(),
+          language(),
+          if (!isWeb) hwcodec(),
+          if (!isWeb) audio(context),
+        ]),
         if (!isWeb) record(context),
         if (!isWeb) WaylandCard(),
         other(),
         if (!bind.isIncomingOnly()) keyboardShortcuts(),
       ],
-    ).marginOnly(bottom: _kListViewBottomMargin);
+    );
   }
 
   Widget keyboardShortcuts() {
@@ -530,23 +503,19 @@ class _GeneralState extends State<_General> {
     }
 
     final isOptFixed = isOptionFixed(kCommConfKeyTheme);
-    return _Card(title: 'Theme', children: [
-      _Radio<String>(context,
-          value: 'light',
-          groupValue: current,
-          label: 'Light',
-          onChanged: isOptFixed ? null : onChanged),
-      _Radio<String>(context,
-          value: 'dark',
-          groupValue: current,
-          label: 'Dark',
-          onChanged: isOptFixed ? null : onChanged),
-      _Radio<String>(context,
-          value: 'system',
-          groupValue: current,
-          label: 'Follow System',
-          onChanged: isOptFixed ? null : onChanged),
-    ]);
+    return SettingRow(
+      label: translate('Theme'),
+      trailing: PopupSelect(
+        keys: const ['light', 'dark', 'system'],
+        labels: [
+          translate('Light'),
+          translate('Dark'),
+          translate('Follow System'),
+        ],
+        current: current,
+        onChanged: isOptFixed ? null : onChanged,
+      ),
+    );
   }
 
   Widget service() {
@@ -562,18 +531,25 @@ class _GeneralState extends State<_General> {
         return const Offstage();
       }
 
-      return _Card(title: 'Service', children: [
-        _Button(serviceStop.value ? 'Start' : 'Stop', () {
-          () async {
-            serviceBtnEnabled.value = false;
-            await start_service(serviceStop.value);
-            // enable the button after 1 second
-            Future.delayed(const Duration(seconds: 1), () {
-              serviceBtnEnabled.value = true;
-            });
-          }();
-        }, enabled: serviceBtnEnabled.value)
-      ]);
+      final running = !serviceStop.value;
+      return SettingRow(
+        label: translate('Service'),
+        note: Text(translate(
+            running ? 'Service is running' : 'Service is not running')),
+        trailing: SettingButton(
+          label: translate(running ? 'Stop' : 'Start'),
+          onPressed: serviceBtnEnabled.value
+              ? () async {
+                  serviceBtnEnabled.value = false;
+                  await start_service(serviceStop.value);
+                  // enable the button after 1 second
+                  Future.delayed(const Duration(seconds: 1), () {
+                    serviceBtnEnabled.value = true;
+                  });
+                }
+              : null,
+        ),
+      );
     });
   }
 
@@ -770,10 +746,11 @@ class _GeneralState extends State<_General> {
           'Show on the minimized toolbar',
           kOptionAllowMonitorSwitchMinToolbar,
           isServer: false,
+          indented: true,
           update: (_) {
             reloadAllWindows();
           },
-        ).marginOnly(left: _kCheckBoxLeftMargin * 3),
+        ),
       ));
     }
     return _Card(title: 'Other', children: children);
@@ -790,27 +767,22 @@ class _GeneralState extends State<_General> {
     }(), hasData: (data) {
       if (data is bool && data == true) {
         bool value = mainGetBoolOptionSync(kOptionAllowRemoveWallpaper);
-        return Row(
-          children: [
-            Flexible(
-              child: _OptionCheckBox(
-                context,
-                'Remove wallpaper during incoming sessions',
-                kOptionAllowRemoveWallpaper,
-                update: (bool v) {
-                  setState(() {});
-                },
-              ),
-            ),
-            if (value)
-              _CountDownButton(
-                text: 'Test',
-                second: 5,
-                onPressed: () {
-                  bind.mainTestWallpaper(second: 5);
-                },
-              )
-          ],
+        return _OptionCheckBox(
+          context,
+          'Remove wallpaper during incoming sessions',
+          kOptionAllowRemoveWallpaper,
+          update: (bool v) {
+            setState(() {});
+          },
+          trailing: value
+              ? _CountDownButton(
+                  text: 'Test',
+                  second: 5,
+                  onPressed: () {
+                    bind.mainTestWallpaper(second: 5);
+                  },
+                ).marginOnly(left: 12)
+              : null,
         );
       }
 
@@ -823,18 +795,16 @@ class _GeneralState extends State<_General> {
     final vram = bind.mainHasVram();
     return Offstage(
       offstage: !(hwcodec || vram),
-      child: _Card(title: 'Hardware Codec', children: [
-        _OptionCheckBox(
-          context,
-          'Enable hardware codec',
-          kOptionEnableHwcodec,
-          update: (bool v) {
-            if (v) {
-              bind.mainCheckHwcodec();
-            }
-          },
-        )
-      ]),
+      child: _OptionCheckBox(
+        context,
+        'Enable hardware codec',
+        kOptionEnableHwcodec,
+        update: (bool v) {
+          if (v) {
+            bind.mainCheckHwcodec();
+          }
+        },
+      ),
     );
   }
 
@@ -844,16 +814,18 @@ class _GeneralState extends State<_General> {
     }
 
     builder(devices, currentDevice, setDevice) {
-      final child = ComboBox(
-        keys: devices,
-        values: devices,
-        initialKey: currentDevice,
-        onChanged: (key) async {
-          setDevice(key);
-          setState(() {});
-        },
-      ).marginOnly(left: _kContentHMargin);
-      return _Card(title: 'Audio Input Device', children: [child]);
+      return SettingRow(
+        label: translate('Audio Input Device'),
+        trailing: PopupSelect(
+          keys: devices,
+          labels: devices,
+          current: currentDevice,
+          onChanged: (key) {
+            setDevice(key);
+            setState(() {});
+          },
+        ),
+      );
     }
 
     return AudioInput(builder: builder, isCm: false, isVoiceCall: false);
@@ -889,71 +861,53 @@ class _GeneralState extends State<_General> {
               kOptionAllowAutoRecordOutgoing,
               isServer: false),
         if (showRootDir && !bind.isOutgoingOnly())
-          Row(
-            children: [
-              Text(
-                  '${translate(bind.isIncomingOnly() ? "Directory" : "Incoming")}:'),
-              Expanded(
-                child: GestureDetector(
-                    onTap: root_dir_exists
-                        ? () => launchUrl(Uri.file(root_dir))
-                        : null,
-                    child: Text(
-                      root_dir,
-                      softWrap: true,
-                      style: root_dir_exists
-                          ? const TextStyle(
-                              decoration: TextDecoration.underline)
-                          : null,
-                    )).marginOnly(left: 10),
-              ),
-            ],
-          ).marginOnly(left: _kContentHMargin),
+          _directoryRow(bind.isIncomingOnly() ? 'Directory' : 'Incoming',
+              root_dir, root_dir_exists),
         if (!(showRootDir && bind.isIncomingOnly()))
-          Row(
-            children: [
-              Text(
-                  '${translate((showRootDir && !bind.isOutgoingOnly()) ? "Outgoing" : "Directory")}:'),
-              Expanded(
-                child: GestureDetector(
-                    onTap: user_dir_exists
-                        ? () => launchUrl(Uri.file(user_dir))
-                        : null,
-                    child: Text(
-                      user_dir,
-                      softWrap: true,
-                      style: user_dir_exists
-                          ? const TextStyle(
-                              decoration: TextDecoration.underline)
-                          : null,
-                    )).marginOnly(left: 10),
-              ),
-              ElevatedButton(
-                      onPressed: isOptionFixed(kOptionVideoSaveDirectory)
-                          ? null
-                          : () async {
-                              String? initialDirectory;
-                              if (await Directory.fromUri(
-                                      Uri.directory(user_dir))
-                                  .exists()) {
-                                initialDirectory = user_dir;
-                              }
-                              String? selectedDirectory =
-                                  await FilePicker.platform.getDirectoryPath(
-                                      initialDirectory: initialDirectory);
-                              if (selectedDirectory != null) {
-                                await bind.mainSetLocalOption(
-                                    key: kOptionVideoSaveDirectory,
-                                    value: selectedDirectory);
-                                setState(() {});
-                              }
-                            },
-                      child: Text(translate('Change')))
-                  .marginOnly(left: 5),
-            ],
-          ).marginOnly(left: _kContentHMargin),
+          _directoryRow(
+            (showRootDir && !bind.isOutgoingOnly()) ? 'Outgoing' : 'Directory',
+            user_dir,
+            user_dir_exists,
+            trailing: SettingButton(
+              label: translate('Change'),
+              onPressed: isOptionFixed(kOptionVideoSaveDirectory)
+                  ? null
+                  : () async {
+                      String? initialDirectory;
+                      if (await Directory.fromUri(Uri.directory(user_dir))
+                          .exists()) {
+                        initialDirectory = user_dir;
+                      }
+                      String? selectedDirectory = await FilePicker.platform
+                          .getDirectoryPath(initialDirectory: initialDirectory);
+                      if (selectedDirectory != null) {
+                        await bind.mainSetLocalOption(
+                            key: kOptionVideoSaveDirectory,
+                            value: selectedDirectory);
+                        setState(() {});
+                      }
+                    },
+            ),
+          ),
       ]);
     });
+  }
+
+  Widget _directoryRow(String label, String dir, bool exists,
+      {Widget? trailing}) {
+    return SettingRow(
+      label: translate(label),
+      note: GestureDetector(
+        onTap: exists ? () => launchUrl(Uri.file(dir)) : null,
+        child: Text(
+          dir,
+          style: exists
+              ? const TextStyle(decoration: TextDecoration.underline)
+              : null,
+        ),
+      ),
+      trailing: trailing,
+    );
   }
 
   Widget language() {
@@ -973,18 +927,23 @@ class _GeneralState extends State<_General> {
         currentKey = defaultOptionLang;
       }
       final isOptFixed = isOptionFixed(kCommConfKeyLang);
-      return ComboBox(
-        keys: keys,
-        values: values,
-        initialKey: currentKey,
-        onChanged: (key) async {
-          await bind.mainSetLocalOption(key: kCommConfKeyLang, value: key);
-          if (isWeb) reloadCurrentWindow();
-          if (!isWeb) reloadAllWindows();
-          if (!isWeb) bind.mainChangeLanguage(lang: key);
-        },
-        enabled: !isOptFixed,
-      ).marginOnly(left: _kContentHMargin);
+      return SettingRow(
+        label: translate('Language'),
+        trailing: PopupSelect(
+          keys: keys,
+          labels: values,
+          current: currentKey,
+          onChanged: isOptFixed
+              ? null
+              : (key) async {
+                  await bind.mainSetLocalOption(
+                      key: kCommConfKeyLang, value: key);
+                  if (isWeb) reloadCurrentWindow();
+                  if (!isWeb) reloadAllWindows();
+                  if (!isWeb) bind.mainChangeLanguage(lang: key);
+                },
+        ),
+      );
     });
   }
 
@@ -1019,29 +978,23 @@ class _GeneralState extends State<_General> {
             child: _SubLabeledWidget(
               context,
               'Relay fallback delay in seconds',
-              Row(children: [
-                SizedBox(
-                  width: 95,
-                  child: TextField(
-                    controller: controller,
-                    enabled: enabled && !isOptFixed,
-                    onChanged: (v) => typed.value = v,
-                    inputFormatters: [
-                      // Seconds, at most one decimal. Clearing the field is
-                      // allowed and restores the built-in default.
-                      FilteringTextInputFormatter.allow(
-                          RegExp(r'^([0-9]|[1-9][0-9])(\.[0-9]?)?$')),
-                    ],
-                    decoration: const InputDecoration(
-                      hintText: '2.5',
-                      contentPadding:
-                          EdgeInsets.symmetric(vertical: 12, horizontal: 12),
-                    ),
-                  ).workaroundFreezeLinuxMint().marginOnly(right: 15),
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                SettingField(
+                  controller: controller,
+                  hint: '2.5',
+                  enabled: enabled && !isOptFixed,
+                  onChanged: (v) => typed.value = v,
+                  formatters: [
+                    // Seconds, at most one decimal. Clearing the field is
+                    // allowed and restores the built-in default.
+                    FilteringTextInputFormatter.allow(
+                        RegExp(r'^([0-9]|[1-9][0-9])(\.[0-9]?)?$')),
+                  ],
                 ),
                 Obx(() => Offstage(
                       offstage: typed.value.trim() == saved.value.trim(),
-                      child: ElevatedButton(
+                      child: SettingButton(
+                        label: translate('Apply'),
                         onPressed: enabled &&
                                 !isOptFixed &&
                                 !typed.value.trim().endsWith('.') &&
@@ -1055,8 +1008,7 @@ class _GeneralState extends State<_General> {
                                 saved.value = v;
                               }
                             : null,
-                        child: Text(translate('Apply')),
-                      ),
+                      ).marginOnly(left: 8),
                     ))
               ]),
               enabled: enabled && !isOptFixed,
@@ -1110,7 +1062,7 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
               ]),
             ),
           ],
-        )).marginOnly(bottom: _kListViewBottomMargin);
+        ));
   }
 
   Widget tfa() {
@@ -1135,24 +1087,12 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
         }
       }
 
-      final tfa = GestureDetector(
-        child: InkWell(
-          child: Obx(() => Row(
-                children: [
-                  Expanded(
-                      child: Text(
-                    translate('enable-2fa-title'),
-                    style:
-                        TextStyle(color: disabledTextColor(context, enabled)),
-                  )),
-                  _MacSwitch(value: has2fa.value, enabled: enabled),
-                ],
-              )),
-        ),
-        onTap: () {
-          onChanged(!has2fa.value);
-        },
-      ).marginOnly(left: _kCheckBoxLeftMargin);
+      final tfa = Obx(() => _switchRow(
+            context,
+            'enable-2fa-title',
+            has2fa.value,
+            enabled ? () => onChanged(!has2fa.value) : null,
+          ));
       if (!has2fa.value) {
         return tfa;
       }
@@ -1172,74 +1112,55 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
         }
       }
 
-      final bot = GestureDetector(
-        child: Tooltip(
-          waitDuration: Duration(milliseconds: 300),
-          message: translate("enable-bot-tip"),
-          child: InkWell(
-              child: Obx(() => Row(
-                    children: [
-                      Expanded(
-                          child: Text(
-                        translate('Telegram bot'),
-                        style: TextStyle(
-                            color: disabledTextColor(context, enabled)),
-                      )),
-                      _MacSwitch(value: hasBot.value, enabled: enabled),
-                    ],
-                  ))),
-        ),
-        onTap: () {
-          onChangedBot(!hasBot.value);
-        },
-      ).marginOnly(left: _kCheckBoxLeftMargin + 30);
+      final bot = Tooltip(
+        waitDuration: Duration(milliseconds: 300),
+        message: translate("enable-bot-tip"),
+        child: Obx(() => _switchRow(
+              context,
+              'Telegram bot',
+              hasBot.value,
+              enabled ? () => onChangedBot(!hasBot.value) : null,
+              indented: true,
+            )),
+      );
 
-      final trust = Row(
-        children: [
-          Flexible(
-            child: Tooltip(
-              waitDuration: Duration(milliseconds: 300),
-              message: translate("enable-trusted-devices-tip"),
-              child: _OptionCheckBox(context, "Enable trusted devices",
-                  kOptionEnableTrustedDevices,
-                  optSetter: (key, value) async {
-                try {
-                  await mainSetBoolOption(key, value);
-                } catch (error) {
-                  showToast(error.toString());
-                }
-              },
-                  enabled: !locked, update: (v) {
-                setState(() {});
-              }),
-            ),
-          ),
-          if (mainGetBoolOptionSync(kOptionEnableTrustedDevices))
-            ElevatedButton(
-                onPressed: locked
-                    ? null
-                    : () {
-                        manageTrustedDeviceDialog();
-                      },
-                child: Text(translate('Manage trusted devices')))
-        ],
-      ).marginOnly(left: 30);
+      final trust = Tooltip(
+        waitDuration: Duration(milliseconds: 300),
+        message: translate("enable-trusted-devices-tip"),
+        child: _OptionCheckBox(
+            context, "Enable trusted devices", kOptionEnableTrustedDevices,
+            optSetter: (key, value) async {
+          try {
+            await mainSetBoolOption(key, value);
+          } catch (error) {
+            showToast(error.toString());
+          }
+        }, enabled: !locked, indented: true, update: (v) {
+          setState(() {});
+        }),
+      );
 
-      return Column(
+      return DividedColumn(
+        color: HomeStyle.border(context),
         children: [
           tfa,
           bot,
           trust,
-          if (mainGetBoolOptionSync(kOptionEnableTrustedDevices))
-            trustedDeviceExpiration(
+          if (mainGetBoolOptionSync(kOptionEnableTrustedDevices)) ...[
+            SettingRow.link(
+              label: translate('Manage trusted devices'),
               enabled: !locked,
-              onChanged: () {
-                if (mounted) setState(() {});
-              },
-            ).marginOnly(
-              left: _kCheckBoxLeftMargin + 20 + _kContentHSubMargin,
-              top: _kContentHMargin,
+              onTap: () => manageTrustedDeviceDialog(),
             ),
+            SettingBlock(
+              child: trustedDeviceExpiration(
+                enabled: !locked,
+                onChanged: () {
+                  if (mounted) setState(() {});
+                },
+              ),
+            ),
+          ],
         ],
       );
     }
@@ -1251,8 +1172,11 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
     return ChangeNotifierProvider.value(
         value: gFFI.serverModel,
         child: Consumer<ServerModel>(builder: ((context, model, child) {
-          return _Button('Change ID', changeIdDialog,
-              enabled: !locked && model.connectStatus > 0);
+          return SettingRow.link(
+            label: translate('Change ID'),
+            enabled: !locked && model.connectStatus > 0,
+            onTap: changeIdDialog,
+          );
         })));
   }
 
@@ -1287,24 +1211,28 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
       }
 
       return _Card(title: 'Permissions', children: [
-        ComboBox(
-            keys: [
-              defaultOptionAccessMode,
-              'full',
-              'view',
-            ],
-            values: [
+        SettingRow(
+          label: translate('Access mode'),
+          enabled: enabled,
+          trailing: PopupSelect(
+            keys: [defaultOptionAccessMode, 'full', 'view'],
+            labels: [
               translate('Custom'),
               translate('Full Access'),
               translate('Screen Share'),
             ],
-            enabled: enabled && !isOptionFixed(kOptionAccessMode),
-            initialKey: initialKey,
-            onChanged: (mode) async {
-              await bind.mainSetOption(key: kOptionAccessMode, value: mode);
-              setState(() {});
-            }).marginOnly(left: _kContentHMargin),
-        Column(
+            current: initialKey,
+            onChanged: enabled && !isOptionFixed(kOptionAccessMode)
+                ? (mode) async {
+                    await bind.mainSetOption(
+                        key: kOptionAccessMode, value: mode);
+                    setState(() {});
+                  }
+                : null,
+          ),
+        ),
+        DividedColumn(
+          color: HomeStyle.border(context),
           children: [
             _OptionCheckBox(
                 context, 'Enable keyboard/mouse', kOptionEnableKeyboard,
@@ -1368,93 +1296,66 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
           ];
           bool tmpEnabled = model.verificationMethod != kUsePermanentPassword;
           bool permEnabled = model.verificationMethod != kUseTemporaryPassword;
-          String currentValue =
-              passwordValues[passwordKeys.indexOf(model.verificationMethod)];
-          List<Widget> radios = passwordValues
-              .map((value) => _Radio<String>(
-                    context,
-                    value: value,
-                    groupValue: currentValue,
-                    label: value,
-                    onChanged: locked
-                        ? null
-                        : ((value) async {
-                            callback() async {
-                              await model.setVerificationMethod(
-                                  passwordKeys[passwordValues.indexOf(value)]);
-                              await model.updatePasswordModel();
-                            }
+          final passwordType = SettingRow(
+            label: translate('Password type'),
+            enabled: !locked,
+            trailing: PopupSelect(
+              keys: passwordKeys,
+              labels: passwordValues,
+              current: model.verificationMethod,
+              onChanged: locked
+                  ? null
+                  : (key) async {
+                      callback() async {
+                        await model.setVerificationMethod(key);
+                        await model.updatePasswordModel();
+                      }
 
-                            if (value ==
-                                    passwordValues[passwordKeys
-                                        .indexOf(kUsePermanentPassword)] &&
-                                (await bind.mainGetCommon(
-                                        key: "permanent-password-set")) !=
-                                    "true") {
-                              if (isChangePermanentPasswordDisabled()) {
-                                await callback();
-                                return;
-                              }
-                              setPasswordDialog(notEmptyCallback: callback);
-                            } else {
-                              await callback();
-                            }
-                          }),
-                  ))
-              .toList();
+                      if (key == kUsePermanentPassword &&
+                          (await bind.mainGetCommon(
+                                  key: "permanent-password-set")) !=
+                              "true") {
+                        if (isChangePermanentPasswordDisabled()) {
+                          await callback();
+                          return;
+                        }
+                        setPasswordDialog(notEmptyCallback: callback);
+                        // Shows the type in use until there is a password.
+                        setState(() {});
+                      } else {
+                        await callback();
+                      }
+                    },
+            ),
+          );
 
-          var onChanged = tmpEnabled && !locked
-              ? (value) {
-                  if (value != null) {
-                    () async {
-                      await model.setTemporaryPasswordLength(value.toString());
+          final passwordLength = SettingRow(
+            label: translate('One-time password length'),
+            enabled: tmpEnabled && !locked,
+            trailing: PopupSelect(
+              keys: const ['6', '8', '10'],
+              labels: const ['6', '8', '10'],
+              current: model.temporaryPasswordLength,
+              onChanged: tmpEnabled && !locked
+                  ? (value) async {
+                      await model.setTemporaryPasswordLength(value);
                       await model.updatePasswordModel();
-                    }();
-                  }
-                }
-              : null;
-          List<Widget> lengthRadios = ['6', '8', '10']
-              .map((value) => GestureDetector(
-                    child: Row(
-                      children: [
-                        Radio(
-                            value: value,
-                            groupValue: model.temporaryPasswordLength,
-                            onChanged: onChanged),
-                        Text(
-                          value,
-                          style: TextStyle(
-                              color: disabledTextColor(
-                                  context, onChanged != null)),
-                        ),
-                      ],
-                    ).paddingOnly(right: 10),
-                    onTap: () => onChanged?.call(value),
-                  ))
-              .toList();
+                    }
+                  : null,
+            ),
+          );
 
           final isOptFixedNumOTP =
               isOptionFixed(kOptionAllowNumericOneTimePassword);
           final isNumOPTChangable = !isOptFixedNumOTP && tmpEnabled && !locked;
-          final numericOneTimePassword = GestureDetector(
-            child: InkWell(
-                child: Row(
-              children: [
-                Expanded(
-                    child: Text(
-                  translate('Numeric one-time password'),
-                  style: TextStyle(
-                      color: disabledTextColor(context, isNumOPTChangable)),
-                )),
-                _MacSwitch(
-                    value: model.allowNumericOneTimePassword,
-                    enabled: isNumOPTChangable),
-              ],
-            )),
-            onTap: isNumOPTChangable
+          final numericOneTimePassword = _switchRow(
+            context,
+            'Numeric one-time password',
+            model.allowNumericOneTimePassword,
+            isNumOPTChangable
                 ? () => model.switchAllowNumericOneTimePassword()
                 : null,
-          ).marginOnly(left: _kContentHSubMargin - 5);
+          );
 
           final modeKeys = <String>[
             'password',
@@ -1474,32 +1375,29 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
 
           final isApproveModeFixed = isOptionFixed(kOptionApproveMode);
           return _Card(title: 'Password', children: [
-            ComboBox(
-              enabled: !locked && !isApproveModeFixed,
-              keys: modeKeys,
-              values: modeValues,
-              initialKey: modeInitialKey,
-              onChanged: (key) => model.setApproveMode(key),
-            ).marginOnly(left: _kContentHMargin),
-            if (usePassword) radios[0],
-            if (usePassword)
-              _SubLabeledWidget(
-                  context,
-                  'One-time password length',
-                  Row(
-                    children: [
-                      ...lengthRadios,
-                    ],
-                  ),
-                  enabled: tmpEnabled && !locked),
-            if (usePassword) numericOneTimePassword,
-            if (usePassword) radios[1],
-            if (usePassword && !isChangePermanentPasswordDisabled())
-              _SubButton('Set permanent password', setPasswordDialog,
-                  permEnabled && !locked),
-            // if (usePassword)
-            //   hide_cm(!locked).marginOnly(left: _kContentHSubMargin - 6),
-            if (usePassword) radios[2],
+            SettingRow(
+              label: translate('Connection approval'),
+              enabled: !locked,
+              trailing: PopupSelect(
+                keys: modeKeys,
+                labels: modeValues,
+                current: modeInitialKey,
+                onChanged: !locked && !isApproveModeFixed
+                    ? (key) => model.setApproveMode(key)
+                    : null,
+              ),
+            ),
+            if (usePassword) ...[
+              passwordType,
+              passwordLength,
+              numericOneTimePassword,
+              if (!isChangePermanentPasswordDisabled())
+                SettingRow.link(
+                  label: translate('Set permanent password'),
+                  enabled: permEnabled && !locked,
+                  onTap: () => setPasswordDialog(),
+                ),
+            ],
           ]);
         })));
   }
@@ -1534,18 +1432,8 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
     bool value = bind.mainIsShareRdp();
     return Offstage(
       offstage: !(isWindows && bind.mainIsInstalled()),
-      child: GestureDetector(
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(translate('Enable RDP session sharing'),
-                    style:
-                        TextStyle(color: disabledTextColor(context, enabled))),
-              ),
-              _MacSwitch(value: value, enabled: enabled),
-            ],
-          ).marginOnly(left: _kCheckBoxLeftMargin),
-          onTap: enabled ? () => onChanged(!value) : null),
+      child: _switchRow(context, 'Enable RDP session sharing', value,
+          enabled ? () => onChanged(!value) : null),
     );
   }
 
@@ -1570,25 +1458,19 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
             child: _SubLabeledWidget(
               context,
               'Port',
-              Row(children: [
-                SizedBox(
-                  width: 95,
-                  child: TextField(
-                    controller: controller,
-                    enabled: enabled && !locked && !isOptFixed,
-                    onChanged: (_) => applyEnabled.value = true,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.allow(RegExp(
-                          r'^([0-9]|[1-9]\d|[1-9]\d{2}|[1-9]\d{3}|[1-5]\d{4}|6[0-4]\d{3}|65[0-4]\d{2}|655[0-2]\d|6553[0-5])$')),
-                    ],
-                    decoration: const InputDecoration(
-                      hintText: '21118',
-                      contentPadding:
-                          EdgeInsets.symmetric(vertical: 12, horizontal: 12),
-                    ),
-                  ).workaroundFreezeLinuxMint().marginOnly(right: 15),
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                SettingField(
+                  controller: controller,
+                  hint: '21118',
+                  enabled: enabled && !locked && !isOptFixed,
+                  onChanged: (_) => applyEnabled.value = true,
+                  formatters: [
+                    FilteringTextInputFormatter.allow(RegExp(
+                        r'^([0-9]|[1-9]\d|[1-9]\d{2}|[1-9]\d{3}|[1-5]\d{4}|6[0-4]\d{3}|65[0-4]\d{2}|655[0-2]\d|6553[0-5])$')),
+                  ],
                 ),
-                Obx(() => ElevatedButton(
+                Obx(() => SettingButton(
+                      label: translate('Apply'),
                       onPressed: applyEnabled.value &&
                               enabled &&
                               !locked &&
@@ -1600,10 +1482,7 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
                                   value: controller.text);
                             }
                           : null,
-                      child: Text(
-                        translate('Apply'),
-                      ),
-                    ))
+                    )).marginOnly(left: 8),
               ]),
               enabled: enabled && !locked && !isOptFixed,
             ),
@@ -1629,38 +1508,21 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
       }
 
       final isOptFixed = isOptionFixed(kOptionWhitelist);
-      return GestureDetector(
-        child: Tooltip(
-          message: translate('whitelist_tip'),
-          child: Obx(() => Row(
-                children: [
-                  Offstage(
-                    offstage: !hasWhitelist.value,
-                    child: MouseRegion(
-                      child: const Icon(Icons.warning_amber_rounded,
-                              color: Color.fromARGB(255, 255, 204, 0))
-                          .marginOnly(right: 5),
-                      cursor: SystemMouseCursors.click,
-                    ),
-                  ),
-                  Expanded(
-                      child: Text(
-                    translate('Use IP Whitelisting'),
-                    style:
-                        TextStyle(color: disabledTextColor(context, enabled)),
-                  )),
-                  _MacSwitch(
-                      value: hasWhitelist.value,
-                      enabled: enabled && !isOptFixed),
-                ],
-              )),
-        ),
-        onTap: enabled
-            ? () {
-                onChanged(!hasWhitelist.value);
-              }
-            : null,
-      ).marginOnly(left: _kCheckBoxLeftMargin);
+      return Tooltip(
+        message: translate('whitelist_tip'),
+        child: Obx(() => _switchRow(
+              context,
+              'Use IP Whitelisting',
+              hasWhitelist.value,
+              enabled ? () => onChanged(!hasWhitelist.value) : null,
+              enabled: enabled && !isOptFixed,
+              labelSuffix: hasWhitelist.value
+                  ? const Icon(Icons.warning_amber_rounded,
+                          size: 18, color: Color.fromARGB(255, 255, 204, 0))
+                      .marginOnly(left: 6)
+                  : null,
+            )),
+      );
     }
 
     return tmpWrapper();
@@ -1678,37 +1540,21 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
     }
 
     final isOptFixed = isOptionFixed(kOptionIdWhitelist);
-    return GestureDetector(
-      child: Tooltip(
-        message: translate('id_whitelist_tip'),
-        child: Obx(() => Row(
-              children: [
-                Offstage(
-                  offstage: !hasIdWhitelist.value,
-                  child: MouseRegion(
-                    child: const Icon(Icons.warning_amber_rounded,
-                            color: Color.fromARGB(255, 255, 204, 0))
-                        .marginOnly(right: 5),
-                    cursor: SystemMouseCursors.click,
-                  ),
-                ),
-                Expanded(
-                    child: Text(
-                  translate('Use ID whitelisting'),
-                  style: TextStyle(color: disabledTextColor(context, enabled)),
-                )),
-                _MacSwitch(
-                    value: hasIdWhitelist.value,
-                    enabled: enabled && !isOptFixed),
-              ],
-            )),
-      ),
-      onTap: enabled
-          ? () {
-              onChanged(!hasIdWhitelist.value);
-            }
-          : null,
-    ).marginOnly(left: _kCheckBoxLeftMargin);
+    return Tooltip(
+      message: translate('id_whitelist_tip'),
+      child: Obx(() => _switchRow(
+            context,
+            'Use ID whitelisting',
+            hasIdWhitelist.value,
+            enabled ? () => onChanged(!hasIdWhitelist.value) : null,
+            enabled: enabled && !isOptFixed,
+            labelSuffix: hasIdWhitelist.value
+                ? const Icon(Icons.warning_amber_rounded,
+                        size: 18, color: Color.fromARGB(255, 255, 204, 0))
+                    .marginOnly(left: 6)
+                : null,
+          )),
+    );
   }
 
   Widget hide_cm(bool enabled) {
@@ -1767,25 +1613,19 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
           child: _SubLabeledWidget(
             context,
             'Timeout in minutes',
-            Row(children: [
-              SizedBox(
-                width: 95,
-                child: TextField(
-                  controller: controller,
-                  enabled: enabled && !locked && !isOptFixed,
-                  onChanged: (_) => applyEnabled.value = true,
-                  inputFormatters: [
-                    FilteringTextInputFormatter.allow(RegExp(
-                        r'^([0-9]|[1-9]\d|[1-9]\d{2}|[1-9]\d{3}|[1-5]\d{4}|6[0-4]\d{3}|65[0-4]\d{2}|655[0-2]\d|6553[0-5])$')),
-                  ],
-                  decoration: const InputDecoration(
-                    hintText: '10',
-                    contentPadding:
-                        EdgeInsets.symmetric(vertical: 12, horizontal: 12),
-                  ),
-                ).workaroundFreezeLinuxMint().marginOnly(right: 15),
+            Row(mainAxisSize: MainAxisSize.min, children: [
+              SettingField(
+                controller: controller,
+                hint: '10',
+                enabled: enabled && !locked && !isOptFixed,
+                onChanged: (_) => applyEnabled.value = true,
+                formatters: [
+                  FilteringTextInputFormatter.allow(RegExp(
+                      r'^([0-9]|[1-9]\d|[1-9]\d{2}|[1-9]\d{3}|[1-5]\d{4}|6[0-4]\d{3}|65[0-4]\d{2}|655[0-2]\d|6553[0-5])$')),
+                ],
               ),
-              Obx(() => ElevatedButton(
+              Obx(() => SettingButton(
+                    label: translate('Apply'),
                     onPressed:
                         applyEnabled.value && enabled && !locked && !isOptFixed
                             ? () async {
@@ -1795,10 +1635,7 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
                                     value: controller.text);
                               }
                             : null,
-                    child: Text(
-                      translate('Apply'),
-                    ),
-                  ))
+                  )).marginOnly(left: 8),
             ]),
             enabled: enabled && !locked && !isOptFixed,
           ),
@@ -1819,24 +1656,13 @@ class _SafetyState extends State<_Safety> with AutomaticKeepAliveClientMixin {
     }
 
     final isOptFixed = isOptionFixed(kOptionWhitelist);
-    return GestureDetector(
-      child: Obx(() => Row(
-            children: [
-              Expanded(
-                  child: Text(
-                translate('Unlock with PIN'),
-                style: TextStyle(color: disabledTextColor(context, enabled)),
-              )),
-              _MacSwitch(
-                  value: unlockPin.isNotEmpty, enabled: enabled && !isOptFixed),
-            ],
-          )),
-      onTap: enabled
-          ? () {
-              onChanged(!unlockPin.isNotEmpty);
-            }
-          : null,
-    ).marginOnly(left: _kCheckBoxLeftMargin);
+    return Obx(() => _switchRow(
+          context,
+          'Unlock with PIN',
+          unlockPin.isNotEmpty,
+          enabled ? () => onChanged(!unlockPin.isNotEmpty) : null,
+          enabled: enabled && !isOptFixed,
+        ));
   }
 }
 
@@ -1868,7 +1694,7 @@ class _NetworkState extends State<_Network> with AutomaticKeepAliveClientMixin {
           network(context),
         ]),
       ),
-    ]).marginOnly(bottom: _kListViewBottomMargin);
+    ]);
   }
 
   Widget network(BuildContext context) {
@@ -1892,50 +1718,32 @@ class _NetworkState extends State<_Network> with AutomaticKeepAliveClientMixin {
       bool showTooltip = false,
       String tooltipMessage = '',
     }) {
-      final titleWidget = showTooltip
-          ? Row(
-              children: [
-                Tooltip(
-                  waitDuration: Duration(milliseconds: 1000),
-                  message: translate(tooltipMessage),
-                  child: Row(
-                    children: [
-                      Text(
-                        translate(title),
-                        style: TextStyle(fontSize: _kContentFontSize),
-                      ),
-                      SizedBox(width: 5),
-                      Icon(
-                        Icons.help_outline,
-                        size: 14,
-                        color: Theme.of(context)
-                            .textTheme
-                            .titleLarge
-                            ?.color
-                            ?.withOpacity(0.7),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+      final info = showTooltip
+          ? Tooltip(
+              waitDuration: Duration(milliseconds: 250),
+              message: translate(tooltipMessage),
+              child: Icon(
+                Icons.help_outline,
+                size: 15,
+                color: HomeStyle.muted(context),
+              ).marginOnly(left: 6),
             )
-          : Text(
-              translate(title),
-              style: TextStyle(fontSize: _kContentFontSize),
-            );
+          : null;
 
-      return ListTile(
-        leading: Icon(icon, color: _accentColor),
-        title: titleWidget,
-        enabled: !locked,
-        onTap: onTap,
+      if (trailing == null && onTap != null) {
+        return SettingRow.link(
+          label: translate(title),
+          icon: icon,
+          enabled: !locked,
+          onTap: onTap,
+        );
+      }
+      return SettingRow(
+        label: translate(title),
+        icon: icon,
+        labelSuffix: info,
         trailing: trailing,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-        ),
-        contentPadding: EdgeInsets.symmetric(horizontal: 16),
-        minLeadingWidth: 0,
-        horizontalTitleGap: 10,
+        enabled: !locked,
       );
     }
 
@@ -1946,7 +1754,7 @@ class _NetworkState extends State<_Network> with AutomaticKeepAliveClientMixin {
           title: title,
           showTooltip: true,
           tooltipMessage: tooltipMessage,
-          trailing: Switch(
+          trailing: _macSwitchButton(
             value: mainGetBoolOptionSync(optionKey),
             onChanged: locked || isOptionFixed(optionKey)
                 ? null
@@ -1959,81 +1767,68 @@ class _NetworkState extends State<_Network> with AutomaticKeepAliveClientMixin {
 
     final outgoingOnly = bind.isOutgoingOnly();
 
-    final divider = const Divider(height: 1, indent: 16, endIndent: 16);
     return _Card(
-      title: 'Network',
+      title: '',
       children: [
-        Container(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (!hideServer)
-                listTile(
-                  icon: Icons.dns_outlined,
-                  title: 'ID/Relay Server',
-                  onTap: () => showServerSettings(gFFI.dialogManager, setState),
-                ),
-              if (!hideProxy && !hideServer) divider,
-              if (!hideProxy)
-                listTile(
-                  icon: Icons.network_ping_outlined,
-                  title: 'Socks5/Http(s) Proxy',
-                  onTap: changeSocks5Proxy,
-                ),
-              if (!hideWebSocket && (!hideServer || !hideProxy)) divider,
-              if (!hideWebSocket)
-                switchWidget(
-                    Icons.web_asset_outlined,
-                    'Use WebSocket',
-                    '${translate('websocket_tip')}\n\n${translate('server-oss-not-support-tip')}',
-                    kOptionAllowWebSocket),
-              if (!isWeb)
-                futureBuilder(
-                  future: bind.mainIsUsingPublicServer(),
-                  hasData: (isUsingPublicServer) {
-                    if (isUsingPublicServer) {
-                      return Offstage();
-                    } else {
-                      return Column(
-                        children: [
-                          if (!hideServer || !hideProxy || !hideWebSocket)
-                            divider,
-                          switchWidget(
-                              Icons.no_encryption_outlined,
-                              'Allow insecure TLS fallback',
-                              'allow-insecure-tls-fallback-tip',
-                              kOptionAllowInsecureTLSFallback),
-                          if (!outgoingOnly) divider,
-                          if (!outgoingOnly)
-                            listTile(
-                              icon: Icons.lan_outlined,
-                              title: 'Disable UDP',
-                              showTooltip: true,
-                              tooltipMessage:
-                                  '${translate('disable-udp-tip')}\n\n${translate('server-oss-not-support-tip')}',
-                              trailing: Switch(
-                                value: bind.mainGetOptionSync(
-                                        key: kOptionDisableUdp) ==
-                                    'Y',
-                                onChanged:
-                                    locked || isOptionFixed(kOptionDisableUdp)
-                                        ? null
-                                        : (value) async {
-                                            await bind.mainSetOption(
-                                                key: kOptionDisableUdp,
-                                                value: value ? 'Y' : 'N');
-                                            setState(() {});
-                                          },
-                              ),
-                            ),
-                        ],
-                      );
-                    }
-                  },
-                ),
-            ],
+        if (!hideServer)
+          listTile(
+            icon: Icons.dns_outlined,
+            title: 'ID/Relay Server',
+            onTap: () => showServerSettings(gFFI.dialogManager, setState),
           ),
-        ),
+        if (!hideProxy)
+          listTile(
+            icon: Icons.network_ping_outlined,
+            title: 'Socks5/Http(s) Proxy',
+            onTap: changeSocks5Proxy,
+          ),
+        if (!hideWebSocket)
+          switchWidget(
+              Icons.web_asset_outlined,
+              'Use WebSocket',
+              '${translate('websocket_tip')}\n\n${translate('server-oss-not-support-tip')}',
+              kOptionAllowWebSocket),
+        if (!isWeb)
+          futureBuilder(
+            future: bind.mainIsUsingPublicServer(),
+            hasData: (isUsingPublicServer) {
+              if (isUsingPublicServer) {
+                return Offstage();
+              } else {
+                return DividedColumn(
+                  color: HomeStyle.border(context),
+                  children: [
+                    switchWidget(
+                        Icons.no_encryption_outlined,
+                        'Allow insecure TLS fallback',
+                        'allow-insecure-tls-fallback-tip',
+                        kOptionAllowInsecureTLSFallback),
+                    if (!outgoingOnly)
+                      listTile(
+                        icon: Icons.lan_outlined,
+                        title: 'Disable UDP',
+                        showTooltip: true,
+                        tooltipMessage:
+                            '${translate('disable-udp-tip')}\n\n${translate('server-oss-not-support-tip')}',
+                        trailing: _macSwitchButton(
+                          value: bind.mainGetOptionSync(
+                                  key: kOptionDisableUdp) ==
+                              'Y',
+                          onChanged: locked || isOptionFixed(kOptionDisableUdp)
+                              ? null
+                              : (value) async {
+                                  await bind.mainSetOption(
+                                      key: kOptionDisableUdp,
+                                      value: value ? 'Y' : 'N');
+                                  setState(() {});
+                                },
+                        ),
+                      ),
+                  ],
+                );
+              }
+            },
+          ),
       ],
     );
   }
@@ -2068,16 +1863,20 @@ class _DisplayState extends State<_Display> {
   Widget build(BuildContext context) {
     final scrollController = ScrollController();
     return ListView(controller: scrollController, children: [
-      viewStyle(context),
-      scrollStyle(context),
-      imageQuality(context),
-      fps(context),
-      codec(context),
-      if (isDesktop) trackpadSpeed(context),
-      if (shouldShowKeyboardModeSetting()) keyboardMode(),
-      if (!isWeb) privacyModeImpl(context),
+      _Card(title: '', children: [
+        viewStyle(context),
+        ...scrollStyle(context),
+        ...imageQuality(context),
+        fps(context),
+        codec(context),
+      ]),
+      _Card(title: '', children: [
+        if (isDesktop) trackpadSpeed(context),
+        if (shouldShowKeyboardModeSetting()) keyboardMode(),
+        if (!isWeb) privacyModeImpl(context),
+      ]),
       other(context),
-    ]).marginOnly(bottom: _kListViewBottomMargin);
+    ]);
   }
 
   Widget viewStyle(BuildContext context) {
@@ -2088,21 +1887,18 @@ class _DisplayState extends State<_Display> {
     }
 
     final groupValue = bind.mainGetUserDefaultOption(key: kOptionViewStyle);
-    return _Card(title: 'Default View Style', children: [
-      _Radio(context,
-          value: kRemoteViewStyleOriginal,
-          groupValue: groupValue,
-          label: 'Scale original',
-          onChanged: isOptFixed ? null : onChanged),
-      _Radio(context,
-          value: kRemoteViewStyleAdaptive,
-          groupValue: groupValue,
-          label: 'Scale adaptive',
-          onChanged: isOptFixed ? null : onChanged),
-    ]);
+    return _choiceRow(
+      'Default View Style',
+      {
+        kRemoteViewStyleOriginal: 'Scale original',
+        kRemoteViewStyleAdaptive: 'Scale adaptive',
+      },
+      groupValue,
+      isOptFixed ? null : onChanged,
+    );
   }
 
-  Widget scrollStyle(BuildContext context) {
+  List<Widget> scrollStyle(BuildContext context) {
     final isOptFixed = isOptionFixed(kOptionScrollStyle);
     onChanged(String value) async {
       await bind.mainSetUserDefaultOption(
@@ -2118,38 +1914,32 @@ class _DisplayState extends State<_Display> {
       setState(() {});
     }
 
-    return _Card(title: 'Default Scroll Style', children: [
-      _Radio(context,
-          value: kRemoteScrollStyleAuto,
-          groupValue: groupValue,
-          label: 'ScrollAuto',
-          onChanged: isOptFixed ? null : onChanged),
-      _Radio(context,
-          value: kRemoteScrollStyleBar,
-          groupValue: groupValue,
-          label: 'Scrollbar',
-          onChanged: isOptFixed ? null : onChanged),
-      if (!isWeb) ...[
-        _Radio(context,
-            value: kRemoteScrollStyleEdge,
-            groupValue: groupValue,
-            label: 'ScrollEdge',
-            onChanged: isOptFixed ? null : onChanged),
-        Offstage(
-            offstage: groupValue != kRemoteScrollStyleEdge,
-            child: EdgeThicknessControl(
-              value: double.tryParse(bind.mainGetUserDefaultOption(
-                      key: kOptionEdgeScrollEdgeThickness)) ??
-                  100.0,
-              onChanged: isOptionFixed(kOptionEdgeScrollEdgeThickness)
-                  ? null
-                  : onEdgeScrollEdgeThicknessChanged,
-            )),
-      ],
-    ]);
+    return [
+      _choiceRow(
+        'Default Scroll Style',
+        {
+          kRemoteScrollStyleAuto: 'ScrollAuto',
+          kRemoteScrollStyleBar: 'Scrollbar',
+          if (!isWeb) kRemoteScrollStyleEdge: 'ScrollEdge',
+        },
+        groupValue,
+        isOptFixed ? null : onChanged,
+      ),
+      if (!isWeb && groupValue == kRemoteScrollStyleEdge)
+        SettingBlock(
+          child: EdgeThicknessControl(
+            value: double.tryParse(bind.mainGetUserDefaultOption(
+                    key: kOptionEdgeScrollEdgeThickness)) ??
+                100.0,
+            onChanged: isOptionFixed(kOptionEdgeScrollEdgeThickness)
+                ? null
+                : onEdgeScrollEdgeThicknessChanged,
+          ),
+        ),
+    ];
   }
 
-  Widget imageQuality(BuildContext context) {
+  List<Widget> imageQuality(BuildContext context) {
     onChanged(String value) async {
       await bind.mainSetUserDefaultOption(
           key: kOptionImageQuality, value: value);
@@ -2158,32 +1948,21 @@ class _DisplayState extends State<_Display> {
 
     final isOptFixed = isOptionFixed(kOptionImageQuality);
     final groupValue = bind.mainGetUserDefaultOption(key: kOptionImageQuality);
-    return _Card(title: 'Default Image Quality', children: [
-      _Radio(context,
-          value: kRemoteImageQualityBest,
-          groupValue: groupValue,
-          label: 'Good image quality',
-          onChanged: isOptFixed ? null : onChanged),
-      _Radio(context,
-          value: kRemoteImageQualityBalanced,
-          groupValue: groupValue,
-          label: 'Balanced',
-          onChanged: isOptFixed ? null : onChanged),
-      _Radio(context,
-          value: kRemoteImageQualityLow,
-          groupValue: groupValue,
-          label: 'Optimize reaction time',
-          onChanged: isOptFixed ? null : onChanged),
-      _Radio(context,
-          value: kRemoteImageQualityCustom,
-          groupValue: groupValue,
-          label: 'Custom',
-          onChanged: isOptFixed ? null : onChanged),
-      Offstage(
-        offstage: groupValue != kRemoteImageQualityCustom,
-        child: customImageQualitySetting(),
-      )
-    ]);
+    return [
+      _choiceRow(
+        'Default Image Quality',
+        {
+          kRemoteImageQualityBest: 'Good image quality',
+          kRemoteImageQualityBalanced: 'Balanced',
+          kRemoteImageQualityLow: 'Optimize reaction time',
+          kRemoteImageQualityCustom: 'Custom',
+        },
+        groupValue,
+        isOptFixed ? null : onChanged,
+      ),
+      if (groupValue == kRemoteImageQualityCustom)
+        SettingBlock(child: customImageQualitySetting()),
+    ];
   }
 
   Widget fps(BuildContext context) {
@@ -2196,14 +1975,12 @@ class _DisplayState extends State<_Display> {
     final isOptFixed = isOptionFixed(key);
     final groupValue =
         '${double.tryParse(bind.mainGetUserDefaultOption(key: key))?.round() ?? kDefaultFps.round()}';
-    return _Card(title: 'Default FPS', children: [
-      for (final v in const [30, 60, 90, 120])
-        _Radio(context,
-            value: '$v',
-            groupValue: groupValue,
-            label: '$v FPS',
-            onChanged: isOptFixed ? null : onChanged),
-    ]);
+    return _choiceRow(
+      'Default FPS',
+      {for (final v in const [30, 60, 90, 120]) '$v': '$v FPS'},
+      groupValue,
+      isOptFixed ? null : onChanged,
+    );
   }
 
   Widget trackpadSpeed(BuildContext context) {
@@ -2218,32 +1995,32 @@ class _DisplayState extends State<_Display> {
       // But it may also be ok to take effect in the next connection.
     }
 
-    return _Card(title: 'Default trackpad speed', children: [
-      TrackpadSpeedWidget(
+    return SettingRow(
+      label: translate('Default trackpad speed'),
+      trailing: TrackpadSpeedWidget(
         value: curSpeed,
         onDebouncer: onDebouncer,
       ),
-    ]);
+    );
   }
 
   Widget keyboardMode() {
-    return _Card(title: 'Keyboard mode', children: [
-      ComboBox(
-        keys: [kKeyMapMode, kKeyTranslateMode, kKeyLegacyMode],
-        values: [
-          translate('Map mode'),
-          translate('Translate mode'),
-          translate('Legacy mode'),
-        ],
-        initialKey: bind.mainGetUserDefaultOption(key: kOptionKeyboardMode),
-        enabled: !isOptionFixed(kOptionKeyboardMode),
-        onChanged: (mode) async {
-          await bind.mainSetUserDefaultOption(
-              key: kOptionKeyboardMode, value: mode);
-          if (mounted) setState(() {});
-        },
-      ).marginOnly(left: _kContentHMargin),
-    ]);
+    return _choiceRow(
+      'Keyboard mode',
+      {
+        kKeyMapMode: 'Map mode',
+        kKeyTranslateMode: 'Translate mode',
+        kKeyLegacyMode: 'Legacy mode',
+      },
+      bind.mainGetUserDefaultOption(key: kOptionKeyboardMode),
+      isOptionFixed(kOptionKeyboardMode)
+          ? null
+          : (mode) async {
+              await bind.mainSetUserDefaultOption(
+                  key: kOptionKeyboardMode, value: mode);
+              if (mounted) setState(() {});
+            },
+    );
   }
 
   Widget codec(BuildContext context) {
@@ -2255,52 +2032,17 @@ class _DisplayState extends State<_Display> {
 
     final groupValue =
         bind.mainGetUserDefaultOption(key: kOptionCodecPreference);
-    var hwRadios = [];
     final isOptFixed = isOptionFixed(kOptionCodecPreference);
+    final codecs = {'auto': 'Auto', 'vp8': 'VP8', 'vp9': 'VP9', 'av1': 'AV1'};
     try {
       final Map codecsJson = jsonDecode(bind.mainSupportedHwdecodings());
-      final h264 = codecsJson['h264'] ?? false;
-      final h265 = codecsJson['h265'] ?? false;
-      if (h264) {
-        hwRadios.add(_Radio(context,
-            value: 'h264',
-            groupValue: groupValue,
-            label: 'H264',
-            onChanged: isOptFixed ? null : onChanged));
-      }
-      if (h265) {
-        hwRadios.add(_Radio(context,
-            value: 'h265',
-            groupValue: groupValue,
-            label: 'H265',
-            onChanged: isOptFixed ? null : onChanged));
-      }
+      if (codecsJson['h264'] ?? false) codecs['h264'] = 'H264';
+      if (codecsJson['h265'] ?? false) codecs['h265'] = 'H265';
     } catch (e) {
       debugPrint("failed to parse supported hwdecodings, err=$e");
     }
-    return _Card(title: 'Default Codec', children: [
-      _Radio(context,
-          value: 'auto',
-          groupValue: groupValue,
-          label: 'Auto',
-          onChanged: isOptFixed ? null : onChanged),
-      _Radio(context,
-          value: 'vp8',
-          groupValue: groupValue,
-          label: 'VP8',
-          onChanged: isOptFixed ? null : onChanged),
-      _Radio(context,
-          value: 'vp9',
-          groupValue: groupValue,
-          label: 'VP9',
-          onChanged: isOptFixed ? null : onChanged),
-      _Radio(context,
-          value: 'av1',
-          groupValue: groupValue,
-          label: 'AV1',
-          onChanged: isOptFixed ? null : onChanged),
-      ...hwRadios,
-    ]);
+    return _choiceRow(
+        'Default Codec', codecs, groupValue, isOptFixed ? null : onChanged);
   }
 
   Widget privacyModeImpl(BuildContext context) {
@@ -2326,16 +2068,11 @@ class _DisplayState extends State<_Display> {
     if (groupValue.isEmpty) {
       groupValue = bind.mainDefaultPrivacyModeImpl();
     }
-    return _Card(
-      title: 'Privacy mode',
-      children: privacyModeImpls.map((impl) {
-        final d = impl as List<dynamic>;
-        return _Radio(context,
-            value: d[0] as String,
-            groupValue: groupValue,
-            label: d[1] as String,
-            onChanged: onChanged);
-      }).toList(),
+    return _choiceRow(
+      'Privacy mode',
+      {for (final impl in privacyModeImpls) impl[0]: impl[1]},
+      groupValue,
+      onChanged,
     );
   }
 
@@ -2350,16 +2087,8 @@ class _DisplayState extends State<_Display> {
       setState(() {});
     }
 
-    return GestureDetector(
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(translate(label)),
-            ),
-            _MacSwitch(value: value, enabled: !isOptFixed),
-          ],
-        ).marginOnly(left: _kCheckBoxLeftMargin),
-        onTap: isOptFixed ? null : () => onChanged(!value));
+    return _switchRow(
+        context, label, value, isOptFixed ? null : () => onChanged(!value));
   }
 
   Widget other(BuildContext context) {
@@ -2383,72 +2112,58 @@ class _AccountState extends State<_Account> {
     return ListView(
       controller: scrollController,
       children: [
-        _Card(title: 'Account', children: [accountAction(), useInfo()]),
+        _Card(title: '', children: [
+          Obx(() => gFFI.userModel.userName.value.isEmpty
+              ? SettingRow(
+                  label: translate('Account'),
+                  icon: Icons.person_outline,
+                  trailing: SettingButton(
+                      label: translate('Login'), onPressed: loginDialog),
+                )
+              : useInfo()),
+        ]),
       ],
-    ).marginOnly(bottom: _kListViewBottomMargin);
-  }
-
-  Widget accountAction() {
-    return Obx(() => _Button(
-        gFFI.userModel.userName.value.isEmpty
-            ? 'Login'
-            : '${translate('Logout')} (${gFFI.userModel.accountLabelWithHandle})',
-        () => {
-              gFFI.userModel.userName.value.isEmpty
-                  ? loginDialog()
-                  : logOutConfirmDialog()
-            }));
+    );
   }
 
   Widget useInfo() {
-    return Obx(() => Offstage(
-          offstage: gFFI.userModel.userName.value.isEmpty,
-          child: Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Builder(builder: (context) {
-              final avatarWidget = _buildUserAvatar();
-              return Row(
-                children: [
-                  if (avatarWidget != null) avatarWidget,
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          gFFI.userModel.displayNameOrUserName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        SelectionArea(
-                          child: Text(
-                            '@${gFFI.userModel.userName.value}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 13,
-                              color:
-                                  Theme.of(context).textTheme.bodySmall?.color,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+    final avatarWidget = _buildUserAvatar();
+    return SettingBlock(
+      child: Row(
+        children: [
+          if (avatarWidget != null) avatarWidget,
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  gFFI.userModel.displayNameOrUserName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
                   ),
-                ],
-              );
-            }),
+                ),
+                const SizedBox(height: 2),
+                SelectionArea(
+                  child: Text(
+                    '@${gFFI.userModel.userName.value}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        fontSize: 13, color: HomeStyle.muted(context)),
+                  ),
+                ),
+              ],
+            ),
           ),
-        )).marginOnly(left: 18, top: 16);
+          SettingButton(
+              label: translate('Logout'), onPressed: logOutConfirmDialog),
+        ],
+      ),
+    );
   }
 
   Widget? _buildUserAvatar() {
@@ -2496,17 +2211,7 @@ class _CheckboxState extends State<_Checkbox> {
       });
     }
 
-    return GestureDetector(
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(translate(widget.label)),
-          ),
-          _MacSwitch(value: value, enabled: true).marginOnly(left: 12),
-        ],
-      ).paddingSymmetric(vertical: 6).marginOnly(left: _kContentHMargin),
-      onTap: () => onChanged(!value),
-    );
+    return _switchRow(context, widget.label, value, () => onChanged(!value));
   }
 }
 
@@ -2524,27 +2229,20 @@ class __PrinterState extends State<_Printer> {
     return ListView(controller: scrollController, children: [
       outgoing(context),
       incoming(context),
-    ]).marginOnly(bottom: _kListViewBottomMargin);
+    ]);
   }
 
   Widget outgoing(BuildContext context) {
     final isSupportPrinterDriver =
         bind.mainGetCommonSync(key: 'is-support-printer-driver') == 'true';
 
-    Widget tipOsNotSupported() {
-      return Align(
-        alignment: Alignment.topLeft,
-        child: Text(translate('printer-os-requirement-tip')),
-      ).marginOnly(left: _kCardLeftMargin);
-    }
+    Widget tip(String text) =>
+        SettingBlock(child: Text(translate(text)));
 
-    Widget tipClientNotInstalled() {
-      return Align(
-        alignment: Alignment.topLeft,
-        child:
-            Text(translate('printer-requires-installed-{$appName}-client-tip')),
-      ).marginOnly(left: _kCardLeftMargin);
-    }
+    Widget tipOsNotSupported() => tip('printer-os-requirement-tip');
+
+    Widget tipClientNotInstalled() =>
+        tip('printer-requires-installed-{$appName}-client-tip');
 
     Widget tipPrinterNotInstalled() {
       final failedMsg = ''.obs;
@@ -2556,40 +2254,21 @@ class __PrinterState extends State<_Printer> {
           failedMsg.value = evt['msg'] as String;
         }
       }, replace: true);
-      return Column(children: [
-        Obx(
-          () => failedMsg.value.isNotEmpty
-              ? Offstage()
-              : Align(
-                  alignment: Alignment.topLeft,
-                  child: Text(translate('printer-{$appName}-not-installed-tip'))
-                      .marginOnly(bottom: 10.0),
-                ),
-        ),
-        Obx(
-          () => failedMsg.value.isEmpty
-              ? Offstage()
-              : Align(
-                  alignment: Alignment.topLeft,
-                  child: Text(failedMsg.value,
-                          style: DefaultTextStyle.of(context)
-                              .style
-                              .copyWith(color: Colors.red))
-                      .marginOnly(bottom: 10.0)),
-        ),
-        _Button('Install {$appName} Printer', () {
-          failedMsg.value = '';
-          bind.mainSetCommon(key: 'install-printer', value: '');
-        })
-      ]).marginOnly(left: _kCardLeftMargin, bottom: 2.0);
+      return Obx(() => SettingRow(
+            label: failedMsg.value.isEmpty
+                ? translate('printer-{$appName}-not-installed-tip')
+                : failedMsg.value,
+            trailing: SettingButton(
+              label: translate('Install {$appName} Printer'),
+              onPressed: () {
+                failedMsg.value = '';
+                bind.mainSetCommon(key: 'install-printer', value: '');
+              },
+            ),
+          ));
     }
 
-    Widget tipReady() {
-      return Align(
-        alignment: Alignment.topLeft,
-        child: Text(translate('printer-{$appName}-ready-tip')),
-      ).marginOnly(left: _kCardLeftMargin);
-    }
+    Widget tipReady() => tip('printer-{$appName}-ready-tip');
 
     final installed = bind.mainIsInstalled();
     // `is-printer-installed` may fail, but it's rare case.
@@ -2618,34 +2297,32 @@ class __PrinterState extends State<_Printer> {
     }
 
     PrinterOptions printerOptions = PrinterOptions.load();
-    return _Card(title: 'Incoming Print Jobs', children: [
-      _Radio(context,
-          value: kValuePrinterIncomingJobDismiss,
-          groupValue: printerOptions.action,
-          label: 'Dismiss',
-          onChanged: onRadioChanged),
-      _Radio(context,
-          value: kValuePrinterIncomingJobDefault,
-          groupValue: printerOptions.action,
-          label: 'use-the-default-printer-tip',
-          onChanged: onRadioChanged),
-      _Radio(context,
-          value: kValuePrinterIncomingJobSelected,
-          groupValue: printerOptions.action,
-          label: 'use-the-selected-printer-tip',
-          onChanged: onRadioChanged),
-      if (printerOptions.printerNames.isNotEmpty)
-        ComboBox(
-          initialKey: printerOptions.printerName,
-          keys: printerOptions.printerNames,
-          values: printerOptions.printerNames,
-          enabled: printerOptions.action == kValuePrinterIncomingJobSelected,
-          onChanged: (value) async {
-            await bind.mainSetLocalOption(
-                key: kKeyPrinterSelected, value: value);
-            setState(() {});
-          },
-        ).marginOnly(left: 10),
+    return _Card(title: '', children: [
+      _choiceRow(
+        'Incoming Print Jobs',
+        {
+          kValuePrinterIncomingJobDismiss: 'Dismiss',
+          kValuePrinterIncomingJobDefault: 'use-the-default-printer-tip',
+          kValuePrinterIncomingJobSelected: 'use-the-selected-printer-tip',
+        },
+        printerOptions.action,
+        onRadioChanged,
+      ),
+      if (printerOptions.printerNames.isNotEmpty &&
+          printerOptions.action == kValuePrinterIncomingJobSelected)
+        SettingRow(
+          label: translate('Printer'),
+          trailing: PopupSelect(
+            keys: printerOptions.printerNames,
+            labels: printerOptions.printerNames,
+            current: printerOptions.printerName,
+            onChanged: (value) async {
+              await bind.mainSetLocalOption(
+                  key: kKeyPrinterSelected, value: value);
+              setState(() {});
+            },
+          ),
+        ),
       _OptionCheckBox(
         context,
         'auto-print-tip',
@@ -2686,80 +2363,50 @@ class _AboutState extends State<_About> {
       final buildDate = data['buildDate'].toString();
       final fingerprint = data['fingerprint'].toString();
       final myId = data['myId'].toString();
-      const linkStyle = TextStyle(decoration: TextDecoration.underline);
       final scrollController = ScrollController();
       return SingleChildScrollView(
         controller: scrollController,
-        child: _Card(title: translate('About RustDesk'), children: [
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(
-                height: 8.0,
-              ),
-              SelectionArea(
-                  child: Text('${translate('Version')}: $version')
-                      .marginSymmetric(vertical: 4.0)),
-              const Pride7UpdateRow(),
-              SelectionArea(
-                  child: Text('${translate('Build Date')}: $buildDate')
-                      .marginSymmetric(vertical: 4.0)),
-              if (!isWeb)
-                SelectionArea(
-                    child: Text('${translate('Fingerprint')}: $fingerprint')
-                        .marginSymmetric(vertical: 4.0)),
-              SelectionArea(
-                  child: Text('${translate('ID')}: $myId')
-                      .marginSymmetric(vertical: 4.0)),
-              InkWell(
-                  onTap: () {
-                    launchUrlString('https://rustdesk.com/privacy.html');
-                  },
-                  child: Text(
-                    translate('Privacy Statement'),
-                    style: linkStyle,
-                  ).marginSymmetric(vertical: 4.0)),
-              InkWell(
-                  onTap: () {
-                    launchUrlString('https://rustdesk.com');
-                  },
-                  child: Text(
-                    translate('Website'),
-                    style: linkStyle,
-                  ).marginSymmetric(vertical: 4.0)),
-              Container(
-                decoration: const BoxDecoration(color: Color(0xFF2c8cff)),
-                padding:
-                    const EdgeInsets.symmetric(vertical: 24, horizontal: 8),
-                child: SelectionArea(
-                    child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Copyright © ${DateTime.now().toString().substring(0, 4)} Purslane Tech Pte. Ltd.\n$license',
-                            style: const TextStyle(color: Colors.white),
-                          ),
-                          Text(
-                            translate('Slogan_tip'),
-                            style: TextStyle(
-                                fontWeight: FontWeight.w800,
-                                color: Colors.white),
-                          )
-                        ],
-                      ),
-                    ),
-                  ],
-                )),
-              ).marginSymmetric(vertical: 4.0)
-            ],
-          ).marginOnly(left: _kContentHMargin)
+        child: Column(children: [
+          _Card(title: '', children: [
+            _infoRow('Version', version),
+            const Pride7UpdateRow(),
+            _infoRow('Build Date', buildDate),
+            if (!isWeb && fingerprint.isNotEmpty)
+              _infoRow('Fingerprint', fingerprint),
+            _infoRow('ID', myId),
+            SettingRow.link(
+              label: translate('Privacy Statement'),
+              onTap: () => launchUrlString('https://rustdesk.com/privacy.html'),
+            ),
+            SettingRow.link(
+              label: translate('Website'),
+              onTap: () => launchUrlString('https://rustdesk.com'),
+            ),
+          ]),
+          _centered(SelectionArea(
+            child: Text(
+              [
+                'Copyright © ${DateTime.now().toString().substring(0, 4)} Purslane Tech Pte. Ltd.',
+                if (license.isNotEmpty) license,
+                translate('Slogan_tip'),
+              ].join('\n'),
+              style: TextStyle(
+                  fontSize: 12, height: 1.6, color: HomeStyle.muted(context)),
+            ),
+          )).marginOnly(left: 4, bottom: 20),
         ]),
       );
     });
   }
+
+  Widget _infoRow(String label, String value) => SettingRow(
+        label: translate(label),
+        trailing: SelectionArea(
+          child: Text(value,
+              textAlign: TextAlign.right,
+              style: TextStyle(fontSize: 13, color: HomeStyle.muted(context))),
+        ),
+      );
 }
 
 //#endregion
@@ -2785,51 +2432,79 @@ class _GroupCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Row(
+    return _centered(Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Flexible(
-          child: SizedBox(
-            width: _kCardFixedWidth,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                        child: Text(
-                      translate(title),
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: theme.textTheme.titleLarge?.color
-                            ?.withOpacity(0.55),
-                      ),
-                    )),
-                    ...?titleSuffix
-                  ],
-                ).marginOnly(left: 4, top: 18, bottom: 6),
-                Container(
-                  padding: const EdgeInsets.only(top: 6, bottom: 10),
-                  decoration: BoxDecoration(
-                    color: theme.scaffoldBackgroundColor,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: theme.dividerColor),
-                  ),
-                  child: Column(
-                    children: children
-                        .map((e) =>
-                            e.marginOnly(top: 4, right: _kContentHMargin))
-                        .toList(),
-                  ),
-                ),
-              ],
-            ).marginOnly(left: _kCardLeftMargin),
-          ),
-        ),
+        if (title.isNotEmpty)
+          Row(
+            children: [
+              Expanded(
+                  child: Text(translate(title),
+                      style: HomeStyle.heading(context))),
+              ...?titleSuffix
+            ],
+          ).marginOnly(left: 4, top: 4, bottom: 8),
+        SettingGroup(children: children),
       ],
-    );
+    )).marginOnly(top: 2, bottom: 20);
   }
+}
+
+// The column the title and the groups of a page are in.
+Widget _centered(Widget child) => Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: _kCardMaxWidth + 48),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: SizedBox(width: double.infinity, child: child),
+        ),
+      ),
+    );
+
+// Upstream always asks for administrator rights before these pages can be
+// used. Here only a PIN keeps them locked, or an administrator who disabled
+// the PIN.
+bool settingsLockedAtFirst() =>
+    !isWeb &&
+    bind.mainIsInstalled() &&
+    (isUnlockPinDisabled() || bind.mainGetUnlockPin().isNotEmpty);
+
+Widget _switchRow(
+    BuildContext context, String label, bool value, VoidCallback? onTap,
+    {bool? enabled, bool indented = false, Widget? labelSuffix}) {
+  final canChange = enabled ?? onTap != null;
+  return GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    onTap: onTap,
+    child: SettingRow(
+      label: translate(label),
+      labelSuffix: labelSuffix,
+      enabled: canChange,
+      indented: indented,
+      trailing: _MacSwitch(value: value, enabled: true),
+    ),
+  );
+}
+
+Widget _macSwitchButton(
+        {required bool value, required ValueChanged<bool>? onChanged}) =>
+    GestureDetector(
+      onTap: onChanged == null ? null : () => onChanged(!value),
+      child: _MacSwitch(value: value, enabled: onChanged != null),
+    );
+
+// [choices] are the values with the keys of their labels.
+Widget _choiceRow(String label, Map<String, String> choices, String current,
+    void Function(String)? onChanged) {
+  return SettingRow(
+    label: translate(label),
+    trailing: PopupSelect(
+      keys: choices.keys.toList(),
+      labels: choices.values.map(translate).toList(),
+      current: current,
+      onChanged: onChanged,
+    ),
+  );
 }
 
 // The on/off control of a settings row, drawn like a macOS switch. Taps are
@@ -2893,6 +2568,7 @@ Widget _OptionCheckBox(
   Icon? checkedIcon,
   bool? fakeValue,
   bool isServer = true,
+  bool indented = false,
   bool Function()? optGetter,
   Future<void> Function(String, bool)? optSetter,
   // Optional widget rendered between the label and the trailing space.
@@ -2928,74 +2604,15 @@ Widget _OptionCheckBox(
     enabled = false;
   }
 
-  return GestureDetector(
-    child: Obx(
-      () => Row(
-        children: [
-          Offstage(
-            offstage: !ref.value || checkedIcon == null,
-            child: checkedIcon?.marginOnly(right: 5),
-          ),
-          // Without `trailing`, keep the original Expanded(Text) layout.
-          if (trailing == null)
-            Expanded(
-                child: Text(
-              translate(label),
-              style: TextStyle(color: disabledTextColor(context, enabled)),
-            ))
-          else ...[
-            Flexible(
-              child: Text(
-                translate(label),
-                style: TextStyle(color: disabledTextColor(context, enabled)),
-              ),
-            ),
-            trailing,
-            const Spacer(),
-          ],
-          _MacSwitch(value: ref.value, enabled: enabled && !isOptFixed)
-              .marginOnly(left: 12),
-        ],
-      ).paddingSymmetric(vertical: 6),
-    ).marginOnly(left: _kContentHMargin),
-    onTap: enabled && !isOptFixed
-        ? () {
-            onChanged(!ref.value);
-          }
-        : null,
-  );
-}
-
-// ignore: non_constant_identifier_names
-Widget _Radio<T>(BuildContext context,
-    {required T value,
-    required T groupValue,
-    required String label,
-    required Function(T value)? onChanged,
-    bool autoNewLine = true}) {
-  final onChange2 = onChanged != null
-      ? (T? value) {
-          if (value != null) {
-            onChanged(value);
-          }
-        }
-      : null;
-  return GestureDetector(
-    child: Row(
-      children: [
-        Radio<T>(value: value, groupValue: groupValue, onChanged: onChange2),
-        Expanded(
-          child: Text(translate(label),
-                  overflow: autoNewLine ? null : TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontSize: _kContentFontSize,
-                      color: disabledTextColor(context, onChange2 != null)))
-              .marginOnly(left: 5),
-        ),
-      ],
-    ).marginOnly(left: _kRadioLeftMargin),
-    onTap: () => onChange2?.call(value),
-  );
+  return Obx(() => _switchRow(
+        context,
+        label,
+        ref.value,
+        enabled && !isOptFixed ? () => onChanged(!ref.value) : null,
+        indented: indented,
+        labelSuffix:
+            trailing ?? (ref.value ? checkedIcon?.marginOnly(left: 5) : null),
+      ));
 }
 
 class WaylandCard extends StatefulWidget {
@@ -3071,10 +2688,7 @@ class _WaylandCardState extends State<WaylandCard> {
                   'true') ...[
             _OptionCheckBox(
                 context, 'Use DRM screen capture', kOptionAllowDrmCapture),
-            Align(
-              alignment: Alignment.topLeft,
-              child: Text(translate('drm-capture-tip')),
-            ).marginOnly(left: _kCardLeftMargin),
+            SettingBlock(child: Text(translate('drm-capture-tip'))),
           ],
           if (restoreToken.isNotEmpty)
             _buildClearScreenSelection(context, restoreToken),
@@ -3118,10 +2732,7 @@ class _WaylandCardState extends State<WaylandCard> {
       'Clear Wayland screen selection',
       showConfirmMsgBox,
       tip: 'clear_Wayland_screen_selection_tip',
-      style: ButtonStyle(
-        backgroundColor: MaterialStateProperty.all<Color>(
-            Theme.of(context).colorScheme.error.withOpacity(0.75)),
-      ),
+      color: Theme.of(context).colorScheme.error,
     );
   }
 
@@ -3161,74 +2772,36 @@ class _WaylandCardState extends State<WaylandCard> {
         'Reset keyboard shortcuts permission',
         showConfirmMsgBox,
         tip: 'clear-shortcuts-inhibitor-permission-tip',
-        style: ButtonStyle(
-          backgroundColor: MaterialStateProperty.all<Color>(
-              Theme.of(context).colorScheme.error.withOpacity(0.75)),
-        ),
+        color: Theme.of(context).colorScheme.error,
       ),
     ]);
   }
 }
 
 // ignore: non_constant_identifier_names
-Widget _Button(String label, Function() onPressed,
-    {bool enabled = true, String? tip, ButtonStyle? style}) {
-  var button = ElevatedButton(
-    onPressed: enabled ? onPressed : null,
-    child: Text(
-      translate(label),
-    ).marginSymmetric(horizontal: 15),
-    style: style,
+Widget _Button(String label, Function() onPressed, {String? tip, Color? color}) {
+  final button = SettingButton(
+      label: translate(label), onPressed: () => onPressed(), color: color);
+  return SettingBlock(
+    child: Align(
+      alignment: Alignment.centerLeft,
+      child: tip == null
+          ? button
+          : Tooltip(message: translate(tip), child: button),
+    ),
   );
-  StatefulWidget child;
-  if (tip == null) {
-    child = button;
-  } else {
-    child = Tooltip(message: translate(tip), child: button);
-  }
-  return Row(children: [
-    child,
-  ]).marginOnly(left: _kContentHMargin);
-}
-
-// ignore: non_constant_identifier_names
-Widget _SubButton(String label, Function() onPressed, [bool enabled = true]) {
-  return Row(
-    children: [
-      ElevatedButton(
-        onPressed: enabled ? onPressed : null,
-        child: Text(
-          translate(label),
-        ).marginSymmetric(horizontal: 15),
-      ),
-    ],
-  ).marginOnly(left: _kContentHSubMargin);
 }
 
 // ignore: non_constant_identifier_names
 Widget _SubLabeledWidget(BuildContext context, String label, Widget child,
     {bool enabled = true}) {
-  return Row(
-    children: [
-      Text(
-        '${translate(label)}: ',
-        style: TextStyle(color: disabledTextColor(context, enabled)),
-      ),
-      SizedBox(
-        width: 10,
-      ),
-      child,
-    ],
-  ).marginOnly(left: _kContentHSubMargin);
+  return SettingRow(
+    label: translate(label),
+    enabled: enabled,
+    indented: true,
+    trailing: child,
+  );
 }
-
-// Upstream always asks for administrator rights before these pages can be
-// used. Here only a PIN keeps them locked, or an administrator who disabled
-// the PIN.
-bool settingsLockedAtFirst() =>
-    !isWeb &&
-    bind.mainIsInstalled() &&
-    (isUnlockPinDisabled() || bind.mainGetUnlockPin().isNotEmpty);
 
 Widget _lock(
   bool locked,
@@ -3236,42 +2809,25 @@ Widget _lock(
   Function() onUnlock,
 ) {
   return Offstage(
-      offstage: !locked,
-      child: Row(
-        children: [
-          Flexible(
-            child: SizedBox(
-              width: _kCardFixedWidth,
-              child: Card(
-                child: ElevatedButton(
-                  child: SizedBox(
-                      height: 25,
-                      child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Icon(
-                              Icons.security_sharp,
-                              size: 20,
-                            ),
-                            Text(translate(label)).marginOnly(left: 5),
-                          ]).marginSymmetric(vertical: 2)),
-                  onPressed: () async {
-                    final unlockPin = bind.mainGetUnlockPin();
-                    if (unlockPin.isEmpty || isUnlockPinDisabled()) {
-                      bool checked = await callMainCheckSuperUserPermission();
-                      if (checked) {
-                        onUnlock();
-                      }
-                    } else {
-                      checkUnlockPinDialog(unlockPin, onUnlock);
-                    }
-                  },
-                ).marginSymmetric(horizontal: 2, vertical: 4),
-              ).marginOnly(left: _kCardLeftMargin),
-            ).marginOnly(top: 10),
-          ),
-        ],
-      ));
+    offstage: !locked,
+    child: _Card(title: '', children: [
+      SettingRow.link(
+        icon: Icons.lock_outline_rounded,
+        label: translate(label),
+        onTap: () async {
+          final unlockPin = bind.mainGetUnlockPin();
+          if (unlockPin.isEmpty || isUnlockPinDisabled()) {
+            bool checked = await callMainCheckSuperUserPermission();
+            if (checked) {
+              onUnlock();
+            }
+          } else {
+            checkUnlockPinDialog(unlockPin, onUnlock);
+          }
+        },
+      ),
+    ]),
+  );
 }
 
 _LabeledTextField(
@@ -3364,7 +2920,8 @@ class _CountDownButtonState extends State<_CountDownButton> {
 
   @override
   Widget build(BuildContext context) {
-    return ElevatedButton(
+    return SettingButton(
+      label: _isButtonDisabled ? '$_countdownSeconds s' : translate(widget.text),
       onPressed: _isButtonDisabled
           ? null
           : () {
@@ -3375,9 +2932,6 @@ class _CountDownButtonState extends State<_CountDownButton> {
               });
               _startCountdownTimer();
             },
-      child: Text(
-        _isButtonDisabled ? '$_countdownSeconds s' : translate(widget.text),
-      ),
     );
   }
 }
@@ -3389,26 +2943,13 @@ class _ShortcutsConfigureRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    return SettingRow.link(
+      label: translate('Configure shortcuts...'),
       onTap: () {
         Navigator.of(context).push(MaterialPageRoute(
           builder: (_) => const DesktopKeyboardShortcutsPage(),
         ));
       },
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(translate('Configure shortcuts...')),
-          ),
-          Icon(Icons.arrow_forward_ios,
-                  size: 16, color: disabledTextColor(context, true))
-              .marginOnly(right: 4),
-        ],
-      ).marginOnly(
-        left: _kCheckBoxLeftMargin,
-        top: 6,
-        bottom: 6,
-      ),
     );
   }
 }
