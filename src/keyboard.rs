@@ -703,7 +703,7 @@ fn stays_local(key: Key) -> bool {
     #[cfg(feature = "flutter")]
     return local
         && crate::flutter::get_cur_session()
-            .map_or(false, |s| s.lc.read().unwrap().app_window);
+            .map_or(false, |s| s.lc.read().unwrap().app_window.is_some());
     #[cfg(not(feature = "flutter"))]
     return local && false;
 }

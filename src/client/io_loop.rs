@@ -265,8 +265,11 @@ impl<T: InvokeUiSession> Remote<T> {
                 #[cfg(any(target_os = "windows", feature = "unix-file-copy-paste"))]
                 {
                     if self.handler.is_default() {
+                        let app_window = self.handler.lc.read().unwrap().app_window.clone();
                         (self.client_conn_id, rx_clip_client_holder.0) =
-                            clipboard::get_rx_cliprdr_client(&self.handler.get_id());
+                            clipboard::get_rx_cliprdr_client(
+                                &app_window.unwrap_or_else(|| self.handler.get_id()),
+                            );
                         log::debug!("get cliprdr client for conn_id {}", self.client_conn_id);
                         let client_conn_id = self.client_conn_id;
                         rx_clip_client_holder.1 = Some(crate::SimpleCallOnReturn {
@@ -2564,7 +2567,7 @@ impl<T: InvokeUiSession> Remote<T> {
                 }
                 #[cfg(feature = "flutter")]
                 Some(message::Union::AudioFrame(_))
-                    if self.handler.lc.read().unwrap().app_window
+                    if self.handler.lc.read().unwrap().app_window.is_some()
                         && !crate::flutter::sessions::app_window_plays_audio(&self.handler.lc) => {}
                 Some(message::Union::AudioFrame(frame)) => {
                     if !self.handler.lc.read().unwrap().disable_audio.v {

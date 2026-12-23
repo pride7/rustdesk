@@ -1415,6 +1415,9 @@ pub fn session_add_app_window(
         reconnect_count: Arc::new(AtomicUsize::new(0)),
         ..Default::default()
     };
+    // Also names its file clipboard channel. Under the peer's id it would wait
+    // for the channel of another session with that peer.
+    let name = format!("{id}/app-window/{session_id}");
     {
         let mut lc = session.lc.write().unwrap();
         lc.initialize(
@@ -1427,9 +1430,9 @@ pub fn session_add_app_window(
             None,
             "",
         );
-        lc.app_window = true;
+        lc.app_window = Some(name.clone());
     }
-    sessions::insert_app_window(session_id.to_owned(), Arc::new(session));
+    sessions::insert_app_window(name, session_id.to_owned(), Arc::new(session));
     Ok(())
 }
 
@@ -2163,7 +2166,7 @@ pub mod sessions {
         if !LocalConfig::get_bool_option(
             keys::OPTION_ALLOW_CLOSE_OTHER_CONNECTIONS_ON_REMOTE_DESKTOP_WINDOW_CLOSE,
         ) || !desktop.is_default()
-            || desktop.lc.read().unwrap().app_window
+            || desktop.lc.read().unwrap().app_window.is_some()
         {
             return;
         }
@@ -2371,18 +2374,17 @@ pub mod sessions {
 
     // Under a name of its own, so that looking the peer up does not find it
     // and one peer can have several.
-    pub fn insert_app_window(session_id: SessionID, session: FlutterSession) {
+    pub fn insert_app_window(name: String, session_id: SessionID, session: FlutterSession) {
         session
             .ui_handler
             .session_handlers
             .write()
             .unwrap()
             .insert(session_id, Default::default());
-        let key = format!("{}/app-window/{}", session.get_id(), session_id);
         SESSIONS
             .write()
             .unwrap()
-            .insert((key, ConnType::DEFAULT_CONN), session);
+            .insert((name, ConnType::DEFAULT_CONN), session);
         #[cfg(not(any(target_os = "android", target_os = "ios")))]
         update_session_count_to_server();
     }
@@ -2400,7 +2402,7 @@ pub mod sessions {
             {
                 continue;
             }
-            if !s.lc.read().unwrap().app_window {
+            if s.lc.read().unwrap().app_window.is_none() {
                 return false;
             }
             if first.as_ref().map_or(true, |(k, _)| key < *k) {
