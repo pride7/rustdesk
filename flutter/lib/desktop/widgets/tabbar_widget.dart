@@ -25,6 +25,11 @@ const double _kTabBarHeight = kDesktopRemoteTabBarHeight;
 const double _kIconSize = 18;
 const double _kDividerIndent = 10;
 const double _kActionIconSize = 12;
+// Not in upstream RustDesk: the main window's title bar, with the app's name
+// and window buttons of the usual Windows size.
+const double _kHomeBarHeight = 40;
+const double _kHomeButtonWidth = 46;
+const double _kHomeButtonIconSize = 14;
 
 class TabInfo {
   final String key; // Notice: cm use client_id.toString() as key
@@ -525,6 +530,12 @@ class _DesktopTabState extends State<DesktopTab>
     super.onWindowClose();
   }
 
+  bool get _isHomeBar =>
+      tabType == DesktopTabType.main &&
+      !isMacOS &&
+      !bind.isIncomingOnly() &&
+      !bind.isOutgoingOnly();
+
   @override
   Widget build(BuildContext context) {
     return Column(children: [
@@ -532,13 +543,13 @@ class _DesktopTabState extends State<DesktopTab>
         if (stateGlobal.showTabBar.isTrue &&
             !(kUseCompatibleUiMode && isHideSingleItem())) {
           final showBottomDivider = _showTabBarBottomDivider(tabType);
+          final height = _isHomeBar ? _kHomeBarHeight : _kTabBarHeight;
           return SizedBox(
-            height: _kTabBarHeight,
+            height: height,
             child: Column(
               children: [
                 SizedBox(
-                  height:
-                      showBottomDivider ? _kTabBarHeight - 1 : _kTabBarHeight,
+                  height: showBottomDivider ? height - 1 : height,
                   child: _buildBar(),
                 ),
                 if (showBottomDivider)
@@ -653,8 +664,14 @@ class _DesktopTabState extends State<DesktopTab>
                       child: Row(children: [
                         Offstage(
                           offstage: !showLogo,
-                          child: loadIcon(16),
+                          child: loadIcon(_isHomeBar ? 20 : 16),
                         ),
+                        if (_isHomeBar)
+                          Text(
+                            bind.mainGetAppNameSync(),
+                            style: const TextStyle(
+                                fontSize: 14, fontWeight: FontWeight.w600),
+                          ).marginOnly(left: 8),
                         Offstage(
                             offstage: !showTitle,
                             child: const Text(
@@ -662,7 +679,7 @@ class _DesktopTabState extends State<DesktopTab>
                               style: TextStyle(fontSize: 13),
                             ).marginOnly(left: 2))
                       ]).marginOnly(
-                        left: 5,
+                        left: _isHomeBar ? 14 : 5,
                         right: 10,
                       ),
                     ),
@@ -711,6 +728,7 @@ class _DesktopTabState extends State<DesktopTab>
           showClose: showClose,
           onClose: onWindowCloseButton,
           labelGetter: labelGetter,
+          isHomeBar: _isHomeBar,
         ).paddingOnly(left: 10)
       ],
     );
@@ -730,6 +748,7 @@ class WindowActionPanel extends StatefulWidget {
 
   final RxList<String> invisibleTabKeys;
   final LabelGetter? labelGetter;
+  final bool isHomeBar;
 
   const WindowActionPanel(
       {Key? key,
@@ -742,7 +761,8 @@ class WindowActionPanel extends StatefulWidget {
       this.showMaximize = true,
       this.showClose = true,
       this.onClose,
-      this.labelGetter})
+      this.labelGetter,
+      this.isHomeBar = false})
       : super(key: key);
 
   @override
@@ -799,6 +819,7 @@ class WindowActionPanelState extends State<WindowActionPanel> {
                     }
                   },
                   isClose: false,
+                  isHomeBar: widget.isHomeBar,
                 ),
               if (widget.showMaximize && !isMacOS)
                 Obx(() => ActionIcon(
@@ -812,6 +833,7 @@ class WindowActionPanelState extends State<WindowActionPanel> {
                           ? null
                           : _toggleMaximize,
                       isClose: false,
+                      isHomeBar: widget.isHomeBar,
                     )),
               if (widget.showClose && !isMacOS)
                 ActionIcon(
@@ -833,6 +855,7 @@ class WindowActionPanelState extends State<WindowActionPanel> {
                     }
                   },
                   isClose: true,
+                  isHomeBar: widget.isHomeBar,
                 )
             ],
           ),
@@ -1333,6 +1356,8 @@ class ActionIcon extends StatefulWidget {
   final bool isClose;
   final double iconSize;
   final double boxSize;
+  // A window button of the main window.
+  final bool isHomeBar;
 
   const ActionIcon(
       {Key? key,
@@ -1342,7 +1367,8 @@ class ActionIcon extends StatefulWidget {
       this.onTapDown,
       this.isClose = false,
       this.iconSize = _kActionIconSize,
-      this.boxSize = _kTabBarHeight - 1})
+      this.boxSize = _kTabBarHeight - 1,
+      this.isHomeBar = false})
       : super(key: key);
 
   @override
@@ -1354,6 +1380,8 @@ class _ActionIconState extends State<ActionIcon> {
 
   @override
   Widget build(BuildContext context) {
+    final iconSize =
+        widget.isHomeBar ? _kHomeButtonIconSize : widget.iconSize;
     return Tooltip(
       message: widget.message != null ? translate(widget.message!) : "",
       waitDuration: const Duration(seconds: 1),
@@ -1365,13 +1393,13 @@ class _ActionIconState extends State<ActionIcon> {
         onTap: widget.onTap,
         onTapDown: widget.onTapDown,
         child: SizedBox(
-          height: widget.boxSize,
-          width: widget.boxSize,
+          height: widget.isHomeBar ? _kHomeBarHeight - 1 : widget.boxSize,
+          width: widget.isHomeBar ? _kHomeButtonWidth : widget.boxSize,
           child: widget.onTap == null
               ? Icon(
                   widget.icon,
                   color: Colors.grey,
-                  size: widget.iconSize,
+                  size: iconSize,
                 )
               : Obx(
                   () => Icon(
@@ -1379,7 +1407,7 @@ class _ActionIconState extends State<ActionIcon> {
                     color: hover.value && widget.isClose
                         ? Colors.white
                         : MyTheme.tabbar(context).unSelectedIconColor,
-                    size: widget.iconSize,
+                    size: iconSize,
                   ),
                 ),
         ),
