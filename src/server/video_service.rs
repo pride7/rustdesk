@@ -307,6 +307,14 @@ pub fn app_window_idx(conn_id: i32) -> usize {
     APP_WINDOW_IDX + conn_id as usize
 }
 
+fn display_in_frame(display_idx: usize) -> i32 {
+    if display_idx >= APP_WINDOW_IDX {
+        0
+    } else {
+        display_idx as _
+    }
+}
+
 #[cfg(windows)]
 pub fn forget_app_window(idx: usize) {
     FRAME_FETCHED_NOTIFIERS.lock().unwrap().remove(&idx);
@@ -1349,11 +1357,7 @@ fn handle_one_frame(
         Ok(mut vf) => {
             *encode_fail_counter = 0;
             *encoder_warmed_up = true;
-            vf.display = if display >= APP_WINDOW_IDX {
-                0
-            } else {
-                display as _
-            };
+            vf.display = display_in_frame(display);
             let mut msg = Message::new();
             msg.set_video_frame(vf);
             recorder
