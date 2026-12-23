@@ -121,11 +121,8 @@ impl Shared {
         }
         let lock = self.shown.lock().unwrap();
         match lock.as_ref() {
-            Some(shown) if !self.paused.load(Ordering::Relaxed) => {
-                shown.focus();
-                true
-            }
-            _ => false,
+            Some(shown) => !self.paused.load(Ordering::Relaxed) && shown.focus(),
+            None => false,
         }
     }
 }
@@ -374,6 +371,9 @@ impl Keeper {
             self.set_state(State::Minimized, "", "");
             win_app_window::unminimize(window);
             return;
+        }
+        if let Some(shown) = self.shared.shown.lock().unwrap().as_mut() {
+            shown.lower_behind_front();
         }
         let title = win_app_window::title(window);
         let state = if paused { State::Paused } else { State::Shown };

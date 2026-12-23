@@ -136,7 +136,7 @@ unsafe impl Send for Frames {}
 unsafe impl Sync for Frames {}
 
 impl Frames {
-    fn create(name: &str, capacity: usize) -> ResultType<Self> {
+    pub(super) fn create(name: &str, capacity: usize) -> ResultType<Self> {
         let size = PIXELS_AT + capacity;
         unsafe {
             let map = CreateFileMappingW(

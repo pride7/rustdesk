@@ -31,13 +31,14 @@ use windows::{
             HiDpi::GetDpiForWindow,
             Shell::{IShellLinkW, ShellLink},
             WindowsAndMessaging::{
-                GetAncestor, GetForegroundWindow, GetWindowLongPtrW, GetWindowPlacement,
+                GetAncestor, GetForegroundWindow, GetWindow, GetWindowLongPtrW, GetWindowPlacement,
                 GetWindowRect, GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindow,
                 IsWindowVisible, IsZoomed, SetForegroundWindow, SetWindowPlacement, SetWindowPos,
-                ShowWindowAsync, WindowFromPoint, GA_ROOT, GA_ROOTOWNER, GWL_STYLE,
-                SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOZORDER, SW_RESTORE, SW_SHOWMAXIMIZED,
-                SW_SHOWMINNOACTIVE, SW_SHOWNOACTIVATE, WINDOWPLACEMENT, WS_MAXIMIZEBOX,
-                WS_THICKFRAME,
+                ShowWindowAsync, WindowFromPoint, GA_ROOT, GA_ROOTOWNER, GWL_EXSTYLE, GWL_STYLE,
+                GW_HWNDPREV, HWND_NOTOPMOST, HWND_TOPMOST, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE,
+                SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SW_RESTORE, SW_SHOWMAXIMIZED,
+                SW_SHOWMINNOACTIVE, SW_SHOWNOACTIVATE, WINDOWPLACEMENT, WS_EX_TOPMOST,
+                WS_MAXIMIZEBOX, WS_THICKFRAME,
             },
         },
     },
@@ -300,6 +301,17 @@ pub fn bring_to_front(window: i64) {
     }
 }
 
+fn is_topmost(window: HWND) -> bool {
+    unsafe { GetWindowLongPtrW(window, GWL_EXSTYLE) as u32 & WS_EX_TOPMOST.0 != 0 }
+}
+
+fn put_after(window: HWND, after: HWND) {
+    let flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS;
+    unsafe {
+        let _ = SetWindowPos(window, Some(after), 0, 0, 0, 0, flags);
+    }
+}
+
 /// The window a connection shows, for its mouse and keyboard.
 pub struct Shown {
     pub window: i64,
@@ -308,6 +320,9 @@ pub struct Shown {
     // list in a menu can be dragged out of the menu.
     held: Option<(i32, i32)>,
     last: (i32, i32),
+    // What was made topmost, lowest first, and the window in front then.
+    raised: Vec<isize>,
+    raised_over: isize,
 }
 
 impl Shown {
@@ -317,6 +332,8 @@ impl Shown {
             frames,
             held: None,
             last: (0, 0),
+            raised: Vec::new(),
+            raised_over: 0,
         }
     }
 
@@ -334,7 +351,7 @@ impl Shown {
 
     /// Before a click or the wheel. Brings the window to the front if it has
     /// to; false when something the controller does not see stays over it.
-    pub fn is_reachable(&self) -> bool {
+    pub fn is_reachable(&mut self) -> bool {
         let (dx, dy) = self
             .held
             .unwrap_or_else(|| self.frames.offset_at(self.last.0, self.last.1));
@@ -346,6 +363,15 @@ impl Shown {
             return true;
         }
         bring_to_front(self.window);
+        if self.comes_to(point) {
+            return true;
+        }
+        // A popup that is always on top covers even the window in front.
+        self.raise();
+        self.comes_to(point)
+    }
+
+    fn comes_to(&self, point: POINT) -> bool {
         let started = Instant::now();
         while started.elapsed() < Duration::from_millis(150) {
             if self.owns(unsafe { WindowFromPoint(point) }) {
@@ -356,16 +382,67 @@ impl Shown {
         false
     }
 
+    fn raise(&mut self) {
+        let own = handle(self.window);
+        // With what the program has over the window, in the same order.
+        let mut windows = vec![own];
+        let mut above = own;
+        // Not endless if the order changes meanwhile.
+        for _ in 0..1000 {
+            above = match unsafe { GetWindow(above, GW_HWNDPREV) } {
+                Ok(window) if !window.is_invalid() => window,
+                _ => break,
+            };
+            if unsafe { IsWindowVisible(above) }.as_bool() && self.owns(above) {
+                windows.push(above);
+            }
+        }
+        for window in windows {
+            if !is_topmost(window) {
+                self.raised.push(window.0 as isize);
+            }
+            put_after(window, HWND_TOPMOST);
+        }
+        self.raised_over = unsafe { GetForegroundWindow() }.0 as isize;
+    }
+
+    /// Now and then. A window that comes to the front, such as one the program
+    /// opens, must not stay under a raised one.
+    pub fn lower_behind_front(&mut self) {
+        if self.raised.is_empty() {
+            return;
+        }
+        let front = unsafe { GetForegroundWindow() };
+        if self.owns(front) {
+            self.raised_over = 0;
+        } else if !front.is_invalid() && front.0 as isize != self.raised_over {
+            self.lower(if is_topmost(front) {
+                HWND_NOTOPMOST
+            } else {
+                front
+            });
+        }
+    }
+
+    fn lower(&mut self, after: HWND) {
+        for window in std::mem::take(&mut self.raised) {
+            put_after(HWND(window as _), after);
+        }
+    }
+
     pub fn release(&mut self) {
         self.held = None;
     }
 
-    /// Before a key.
-    pub fn focus(&self) {
-        let front = unsafe { GetForegroundWindow() };
-        if !self.owns(front) {
-            bring_to_front(self.window);
+    /// Before a key. False when another window keeps the keyboard.
+    pub fn focus(&self) -> bool {
+        if self.owns(unsafe { GetForegroundWindow() }) {
+            return true;
         }
+        bring_to_front(self.window);
+        let front = unsafe { GetForegroundWindow() };
+        // There is none while it changes.
+        front.is_invalid() || self.owns(front)
     }
 
     fn owns(&self, window: HWND) -> bool {
@@ -390,6 +467,12 @@ impl Shown {
     }
 }
 
+impl Drop for Shown {
+    fn drop(&mut self) {
+        self.lower(HWND_NOTOPMOST);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -411,6 +494,59 @@ mod tests {
             fit(r"C:\Windows\explorer.exe", r"C:\Windows\System32\cmd.exe"),
             None
         );
+    }
+
+    #[test]
+    fn a_click_reaches_the_window_under_a_popup_that_is_always_on_top() {
+        use winapi::um::{
+            winnt::GENERIC_ALL,
+            winuser::{CloseDesktop, CreateDesktopW, SetThreadDesktop},
+        };
+        use windows::{
+            core::w,
+            Win32::UI::WindowsAndMessaging::{
+                CreateWindowExW, DestroyWindow, WINDOW_EX_STYLE, WS_POPUP, WS_VISIBLE,
+            },
+        };
+        // Nobody sees the windows on a desktop of its own.
+        let name = format!("rustdesk-test-{}", std::process::id());
+        let wide: Vec<u16> = name.encode_utf16().chain([0]).collect();
+        let test = std::thread::spawn(move || unsafe {
+            let null = std::ptr::null_mut();
+            let desktop = CreateDesktopW(
+                wide.as_ptr(),
+                null as _,
+                null as _,
+                0,
+                GENERIC_ALL,
+                null as _,
+            );
+            assert!(SetThreadDesktop(desktop) != 0);
+            let open = |style: WINDOW_EX_STYLE| {
+                let (class, visible) = (w!("Button"), WS_POPUP | WS_VISIBLE);
+                CreateWindowExW(
+                    style, class, None, visible, 0, 0, 300, 200, None, None, None, None,
+                )
+                .unwrap()
+            };
+            let app = open(Default::default());
+            let popup = open(WS_EX_TOPMOST);
+            let frames = Frames::create(&name, 4).unwrap();
+            let mut shown = Shown::new(app.0 as i64, Arc::new(frames));
+            shown.move_to(100, 100);
+            let point = POINT { x: 100, y: 100 };
+            assert_eq!(WindowFromPoint(point), popup);
+            assert!(shown.press());
+            assert_eq!(WindowFromPoint(point), app);
+            // Not longer than the controller shows it.
+            drop(shown);
+            assert_eq!(WindowFromPoint(point), popup);
+            let _ = DestroyWindow(popup);
+            let _ = DestroyWindow(app);
+            desktop as usize
+        });
+        let desktop = test.join().unwrap();
+        unsafe { CloseDesktop(desktop as _) };
     }
 
     #[test]
