@@ -1520,7 +1520,9 @@ class FfiModel with ChangeNotifier {
 
     notifyListeners();
 
-    if (!isCache && _pi.platformAdditions['support_app_window'] == true) {
+    if (!isCache &&
+        !isWeb &&
+        _pi.platformAdditions['support_app_window'] == true) {
       // For the home page's picture of this peer.
       bind.sessionPride7Command(
           sessionId: sessionId, command: '{"command":"get_wallpaper"}');
