@@ -861,5 +861,11 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Remote speakers", "对方扬声器"),
         ("No speakers found", "没有可用的扬声器"),
         ("Download (China mirror)", "国内下载"),
+        ("The network is slow", "网络较慢，画面可能卡顿"),
+        ("A lower image quality may help", "降低图像质量可能会更流畅"),
+        ("Check the network on both sides", "请检查两端的网络"),
+        ("The connection may be interrupted", "连接可能已中断"),
+        ("No data is arriving, check the network on both sides", "收不到对方的数据，请检查两端的网络"),
+        ("Show connection problem notices", "显示连接异常提示"),
     ].iter().cloned().collect();
 }
