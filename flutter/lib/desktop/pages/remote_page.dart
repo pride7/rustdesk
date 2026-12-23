@@ -12,6 +12,7 @@ import '../../consts.dart';
 import '../../common/widgets/app_window.dart';
 import '../../common/widgets/overlay.dart';
 import '../../common/widgets/remote_input.dart';
+import '../../common/widgets/stall_notice.dart';
 import '../../common.dart';
 import '../../common/widgets/dialog.dart';
 import '../../common/widgets/toolbar.dart';
@@ -775,6 +776,7 @@ class _RemotePageState extends State<RemotePage>
                   child: getBodyForDesktop(context))),
           if (widget.isAppWindow && _ffi.ffiModel.waitForFirstImage.isFalse)
             AppWindowCover(ffi: _ffi),
+          StallNotice(ffi: _ffi),
           Stack(
             children: [
               _ffi.ffiModel.pi.isSet.isTrue &&

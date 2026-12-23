@@ -861,5 +861,11 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("Remote speakers", "Динамики удалённого компьютера"),
         ("No speakers found", "Динамики не найдены"),
         ("Download (China mirror)", "Скачать (зеркало в Китае)"),
+        ("The network is slow", ""),
+        ("A lower image quality may help", ""),
+        ("Check the network on both sides", ""),
+        ("The connection may be interrupted", ""),
+        ("No data is arriving, check the network on both sides", ""),
+        ("Show connection problem notices", ""),
     ].iter().cloned().collect();
 }

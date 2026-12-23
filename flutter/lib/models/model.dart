@@ -30,6 +30,7 @@ import 'package:flutter_hbb/common/shared_state.dart';
 import 'package:flutter_hbb/common/widgets/connect_restore.dart';
 import 'package:flutter_hbb/common/widgets/peer_extras.dart';
 import 'package:flutter_hbb/models/app_window_model.dart';
+import 'package:flutter_hbb/common/widgets/stall_notice.dart';
 import 'package:flutter_hbb/utils/multi_window_manager.dart';
 import 'package:flutter_hbb/utils/http_service.dart' as http;
 import 'package:tuple/tuple.dart';
@@ -335,6 +336,7 @@ class FfiModel with ChangeNotifier {
     return (evt) async {
       var name = evt['name'];
       if (name == 'msgbox') {
+        if (parent.target != null) stallNotice(parent.target!).reset();
         handleMsgBox(evt, sessionId, peerId);
       } else if (name == 'close_connection') {
         closeConnection(id: peerId);
@@ -400,6 +402,9 @@ class FfiModel with ChangeNotifier {
         parent.target?.serverModel.onClientRemove(evt);
       } else if (name == 'update_quality_status') {
         parent.target?.qualityMonitorModel.updateQualityStatus(evt);
+        if (parent.target != null) {
+          stallNotice(parent.target!).onQualityStatus(evt);
+        }
       } else if (name == 'peer_windows' || name == 'speaker_volume') {
         if (parent.target != null) {
           handlePeerExtrasEvent(parent.target!, name, evt);
@@ -1129,6 +1134,7 @@ class FfiModel with ChangeNotifier {
       bool forceRelay) {
     // Disable relative mouse mode before reconnecting to ensure cursor is released.
     parent.target?.inputModel.setRelativeMouseMode(false);
+    if (parent.target != null) stallNotice(parent.target!).reset();
     _cancelPendingMonitorRestore();
     bind.sessionReconnect(sessionId: sessionId, forceRelay: forceRelay);
     clearPermissions();
