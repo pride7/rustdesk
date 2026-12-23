@@ -1,0 +1,105 @@
+// Not in upstream RustDesk. App windows: a window of this computer shows one
+// window of a Windows peer, never its desktop.
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_hbb/models/platform_model.dart';
+
+// Local option: the apps pinned to the home page, of all peers.
+const kPinnedAppsOption = 'pride7-pinned-app-windows';
+
+class PeerAppInfo {
+  final String name;
+  // The program, for finding its windows.
+  final String path;
+  // The Start menu shortcut that starts it, if any.
+  final String shortcut;
+  // An open window of it, 0 for none.
+  final int window;
+  final String title;
+  const PeerAppInfo(
+      {required this.name,
+      required this.path,
+      this.shortcut = '',
+      this.window = 0,
+      this.title = ''});
+
+  factory PeerAppInfo.fromJson(Map<String, dynamic> m) => PeerAppInfo(
+        name: m['name'] as String? ?? '',
+        path: m['path'] as String? ?? '',
+        shortcut: m['shortcut'] as String? ?? '',
+        window: m['window'] as int? ?? 0,
+        title: m['title'] as String? ?? '',
+      );
+
+  Map<String, dynamic> toJson() => {
+        'name': name,
+        'path': path,
+        'shortcut': shortcut,
+        'window': window,
+        'title': title,
+      };
+}
+
+Map<String, dynamic> _readPinned() {
+  try {
+    return jsonDecode(bind.mainGetLocalOption(key: kPinnedAppsOption))
+        as Map<String, dynamic>;
+  } catch (_) {
+    return {};
+  }
+}
+
+List<PeerAppInfo> pinnedAppsOf(String peerId) => [
+      for (final a in _readPinned()[peerId] as List<dynamic>? ?? [])
+        PeerAppInfo.fromJson(a as Map<String, dynamic>)
+    ];
+
+Future<void> setAppPinned(String peerId, PeerAppInfo app, bool pinned) async {
+  final all = _readPinned();
+  final apps = pinnedAppsOf(peerId)
+      .where((a) => a.path.toLowerCase() != app.path.toLowerCase())
+      .toList();
+  if (pinned) apps.add(app);
+  all[peerId] = [
+    for (final a in apps) {...a.toJson(), 'window': 0, 'title': ''}
+  ];
+  if (apps.isEmpty) all.remove(peerId);
+  await bind.mainSetLocalOption(
+      key: kPinnedAppsOption, value: jsonEncode(all));
+}
+
+/// Opens `app` of the peer in a window of its own.
+Future<void> openAppWindow(
+    BuildContext context, String peerId, PeerAppInfo app) async {}
+
+/// Lets the user pick an app of the peer, in a window that never shows the
+/// peer's desktop.
+Future<void> pickPeerApp(BuildContext context, String peerId) async {}
+
+Widget appAvatar(String name, double size) {
+  const colors = [
+    Color(0xFF2FBF71),
+    Color(0xFF4F6FD8),
+    Color(0xFFD9822B),
+    Color(0xFF8A5CD1),
+    Color(0xFF1F7A4D),
+    Color(0xFF2B5CAD),
+    Color(0xFFC9A227),
+  ];
+  final text = name.isEmpty ? '?' : String.fromCharCode(name.runes.first);
+  return Container(
+    width: size,
+    height: size,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: colors[name.hashCode.abs() % colors.length],
+      borderRadius: BorderRadius.circular(size * 0.26),
+    ),
+    child: Text(text.toUpperCase(),
+        style: TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+            fontSize: size * 0.45)),
+  );
+}
