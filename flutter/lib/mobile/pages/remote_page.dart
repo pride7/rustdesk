@@ -27,6 +27,7 @@ import '../../utils/image.dart';
 import '../widgets/dialog.dart';
 import '../widgets/custom_scale_widget.dart';
 import '../widgets/draft_input.dart';
+import '../widgets/screen_keys.dart';
 import '../widgets/touch_feedback.dart';
 import '../widgets/side_toolbar.dart';
 
@@ -110,6 +111,8 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
 
   Worker? _waylandKeyboardGateWorker;
   bool _waylandKeyboardGateInitialized = false;
+
+  late final _screenKeys = ScreenKeysController(ffi: gFFI, id: widget.id);
 
   InputModel get inputModel => gFFI.inputModel;
   SessionID get sessionId => gFFI.sessionId;
@@ -531,6 +534,7 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
         final canInput = !(ffiModel.viewOnly || !ffiModel.keyboard);
         void afterPanel(_) => _disableAndroidSoftKeyboard();
         return SideToolbar(
+            makeRoom: canInput && _screenKeys.inUse.value,
             header: ConnectionStatusButton(
                 ffi: gFFI,
                 onTap: () => showConnectionPanel(context, gFFI)
@@ -551,6 +555,12 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
                 Icons.keyboard_outlined, translate('Keyboard'), openKeyboard),
           if (canInput)
             SideToolbarItem(Icons.edit_note, translate('Draft'), openDraft),
+          if (canInput)
+            SideToolbarItem(
+                Icons.sports_esports_outlined,
+                translate('Screen keys'),
+                () =>
+                    showScreenKeysPanel(context, _screenKeys).then(afterPanel)),
           if (canInput && ffiModel.isPeerAndroid)
             SideToolbarItem(
                 Icons.build_outlined,
@@ -839,6 +849,10 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
           FloatingMouse(
             ffi: gFFI,
           ),
+        if (isMobile)
+          ScreenKeysLayer(
+              controller: _screenKeys,
+              softKeyboardVisible: keyboardVisibilityController.isVisible),
         if (isMobile) _sideToolbar(),
       ]);
 
