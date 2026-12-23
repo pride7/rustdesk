@@ -14,6 +14,7 @@ import 'package:flutter_hbb/desktop/pages/desktop_setting_page.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_tab_page.dart';
 import 'package:flutter_hbb/desktop/pages/home_devices.dart';
 import 'package:flutter_hbb/desktop/widgets/home_style.dart';
+import 'package:flutter_hbb/desktop/widgets/setting_rows.dart';
 import 'package:flutter_hbb/desktop/widgets/update_progress.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:flutter_hbb/models/server_model.dart';
@@ -627,6 +628,18 @@ class _DesktopHomePageState extends State<DesktopHomePage>
           isCardClosed = true;
         });
       }
+    }
+
+    if (!bind.isIncomingOnly() && !bind.isOutgoingOnly()) {
+      return _NoticeCard(
+        title: title,
+        content: content,
+        btnText: btnText,
+        onPressed: onPressed,
+        help: help,
+        link: link,
+        onClose: closeButton == true ? closeCard : null,
+      );
     }
 
     return Stack(
