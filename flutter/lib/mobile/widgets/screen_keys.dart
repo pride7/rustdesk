@@ -165,12 +165,14 @@ class _ScreenKeyPadState extends State<ScreenKeyPad>
 /// Shows or hides the keys, sets their opacity and chooses or edits a layout.
 /// While a draft is tried out, goes back to editing it instead.
 Future<void> showScreenKeysPanel(
-    BuildContext context, ScreenKeysController controller) {
+    BuildContext context, ScreenKeysController controller) async {
+  controller.setPanelOpen(true);
   final trying = controller.trying;
   if (trying != null) return editScreenKeys(context, controller, trying);
-  return showSidePanel(context,
+  await showSidePanel(context,
       title: translate('Screen keys'),
       builder: (_) => _ScreenKeysPanel(controller: controller, page: context));
+  controller.setPanelOpen(false);
 }
 
 enum _Action { edit, duplicate, rename, delete }

@@ -137,9 +137,13 @@ class ScreenKeysController extends ChangeNotifier {
   }
 
   void _update() {
-    inUse.value = _shown || _draft != null;
+    setPanelOpen(false);
     notifyListeners();
   }
+
+  /// The toolbar was unfolded to open the panel, and folds again after it.
+  void setPanelOpen(bool open) =>
+      inUse.value = !open && (_shown || _draft != null);
 
   /// Keeps the draft and shows it. A built-in layout stays as it came: its
   /// draft becomes a layout of the user's own.
