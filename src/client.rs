@@ -2839,6 +2839,9 @@ pub struct LoginConfigHandler {
     pub remember: bool,
     login_method: login_method::LoginMethod,
     config: PeerConfig,
+    /// Not in upstream RustDesk: the session shows an app window of the peer,
+    /// see `AppWindowLogin`. Its name in `sessions`, as a peer can have several.
+    pub app_window: Option<String>,
     pub port_forward: (String, i32),
     /// This login's `multiplex`, filled with `port_forward` under the turn
     /// lock. `port_forward_mux` says whether a mapping probes for the tunnel;
@@ -3895,6 +3898,7 @@ impl LoginConfigHandler {
                 terminal.service_id = self.get_option(self.get_key_terminal_service_id());
                 lr.set_terminal(terminal);
             }
+            _ if self.app_window.is_some() => lr.set_app_window(Default::default()),
             _ => {}
         }
 

@@ -76,6 +76,8 @@ message LoginRequest {
     PortForward port_forward = 8;
     ViewCamera view_camera = 15;
     Terminal terminal = 16;
+    // Not in upstream RustDesk, see `AppWindowTarget`.
+    AppWindowLogin app_window = 1001;
   }
   bool video_ack_required = 9;
   uint64 session_id = 10;
@@ -640,6 +642,58 @@ message SpeakerVolume {
   bool muted = 2;
 }
 
+// Not in upstream RustDesk. App windows: a connection that shows one window of
+// a Windows peer and never its desktop. It logs in with `AppWindowLogin`, asks
+// for the programs with `get_app_windows` or names one with `open_app_window`,
+// and gets the window as display 0. A peer that supports it sets
+// "support_app_window" in PeerInfo.platform_additions.
+message AppWindowLogin {}
+
+message AppWindowTarget {
+  string name = 1;
+  // The program, for finding its windows, empty for a store app.
+  string path = 2;
+  // Its name in the peer's folder of all apps, for starting it.
+  string app_id = 3;
+  // An open window of it, 0 for none.
+  int64 window = 4;
+  string title = 5;
+  // A PNG, only from the peer. The list comes without icons first.
+  bytes icon = 6;
+}
+
+message AppWindowTargets {
+  repeated AppWindowTarget targets = 1;
+}
+
+// The size the controller has for the window, in pixels at a scale of 100%.
+message AppWindowSize {
+  int32 width = 1;
+  int32 height = 2;
+}
+
+// Shows `target.window`, else a window of the program, else starts it.
+message OpenAppWindow {
+  AppWindowTarget target = 1;
+  AppWindowSize size = 2;
+}
+
+message AppWindowState {
+  enum State {
+    Opening = 0;
+    Shown = 1;
+    // The peer is locked or asks for an administrator's consent.
+    Paused = 2;
+    // Minimized on the peer, which restores it at once.
+    Minimized = 3;
+    Closed = 4;
+    Failed = 5;
+  }
+  State state = 1;
+  string title = 2;
+  string error = 3;
+}
+
 message SwitchDisplay {
   int32 display = 1;
   sint32 x = 2;
@@ -918,6 +972,15 @@ message Misc {
     MoveWindowToDisplay move_window_to_display = 1004;
     SpeakerVolume change_speaker_volume = 1005;
     SpeakerVolume speaker_volume = 1006;
+    // 1007 to 1010 were used by pride7.7.
+    bool get_app_windows = 1011;
+    AppWindowTargets app_windows = 1012;
+    OpenAppWindow open_app_window = 1013;
+    AppWindowSize resize_app_window = 1014;
+    AppWindowState app_window_state = 1015;
+    // The desktop wallpaper as a small JPEG, empty when there is none.
+    bool get_wallpaper = 1020;
+    bytes wallpaper = 1021;
   }
 }
 

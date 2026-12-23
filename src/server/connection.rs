@@ -391,6 +391,11 @@ pub struct Connection<'a> {
     file_timer: crate::RustDeskInterval,
     file_transfer: Option<(String, bool)>,
     view_camera: bool,
+    // Not in upstream RustDesk: this connection shows an app window and never
+    // the desktop, see `app_window`.
+    app_window: bool,
+    #[cfg(windows)]
+    app_window_session: Option<super::app_window::AppWindowSession>,
     terminal: bool,
     port_forward_socket: Option<Framed<TcpStream, BytesCodec>>,
     port_forward_mux: Option<super::port_forward_mux::PortForwardMux>,
@@ -638,6 +643,9 @@ impl Connection<'_> {
             file_timer: crate::rustdesk_interval(time::interval(SEC30)),
             file_transfer: None,
             view_camera: false,
+            app_window: false,
+            #[cfg(windows)]
+            app_window_session: None,
             terminal: false,
             port_forward_socket: None,
             port_forward_mux: None,
@@ -1150,7 +1158,7 @@ impl Connection<'_> {
                 Some((instant, value)) = rx_video.recv() => {
                     if !conn.video_ack_required {
                         if let Some(message::Union::VideoFrame(vf)) = &value.union {
-                            video_service::notify_video_frame_fetched(vf.display as usize, id, Some(instant.into()));
+                            video_service::notify_video_frame_fetched(conn.video_idx(vf.display as usize), id, Some(instant.into()));
                         }
                     }
                     if let Err(err) = conn.stream.send(&value as &Message).await {
@@ -1329,6 +1337,8 @@ impl Connection<'_> {
         if let Some(s) = conn.server.upgrade() {
             let mut s = s.write().unwrap();
             s.remove_connection(&conn.inner);
+            #[cfg(windows)]
+            conn.app_window_session.take();
             #[cfg(not(any(target_os = "android", target_os = "ios")))]
             try_stop_record_cursor_pos();
         }
@@ -1355,7 +1365,15 @@ impl Connection<'_> {
         loop {
             match receiver.recv_timeout(std::time::Duration::from_millis(500)) {
                 Ok(v) => match v {
-                    MessageInput::Mouse(mouse_input) => {
+                    #[allow(unused_mut)]
+                    MessageInput::Mouse(mut mouse_input) => {
+                        #[cfg(windows)]
+                        if !super::app_window::accept_mouse(
+                            mouse_input.conn_id,
+                            &mut mouse_input.msg,
+                        ) {
+                            continue;
+                        }
                         handle_mouse(
                             &mouse_input.msg,
                             mouse_input.conn_id,
@@ -1379,6 +1397,10 @@ impl Connection<'_> {
                         }
                     }
                     MessageInput::Pointer((msg, id)) => {
+                        #[cfg(windows)]
+                        if !super::app_window::accept_pointer(id) {
+                            continue;
+                        }
                         handle_pointer(&msg, id);
                     }
                     MessageInput::BlockOn => {
@@ -2090,6 +2112,7 @@ impl Connection<'_> {
             platform_additions.insert("support_display_scale".into(), json!(true));
             platform_additions.insert("support_window_pull".into(), json!(true));
             platform_additions.insert("support_speaker_volume".into(), json!(true));
+            platform_additions.insert("support_app_window".into(), json!(true));
         }
         #[cfg(target_os = "macos")]
         {
@@ -2289,6 +2312,12 @@ impl Connection<'_> {
                     // A separate primary lookup here could race with display hot-plug.
                     self.display_idx = primary_display_idx;
                     pi.displays = displays;
+                    // Its size follows once a window is open.
+                    #[cfg(windows)]
+                    if self.app_window {
+                        self.display_idx = 0;
+                        pi.displays = vec![super::app_window::display(1280, 720)];
+                    }
                     pi.current_display = self.display_idx as _;
                     #[cfg(not(any(target_os = "android", target_os = "ios")))]
                     {
@@ -2388,6 +2417,11 @@ impl Connection<'_> {
     }
 
     fn try_sub_monitor_services(&mut self) {
+        #[cfg(windows)]
+        if self.app_window {
+            self.start_app_window();
+            return;
+        }
         let is_remote = self.is_remote();
         if is_remote && !self.services_subed {
             self.services_subed = true;
@@ -2625,6 +2659,12 @@ impl Connection<'_> {
     #[inline]
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     fn input_key(&self, msg: KeyEvent, press: bool) {
+        #[cfg(windows)]
+        if let Some(session) = &self.app_window_session {
+            if !session.accept_key(msg.down || press) {
+                return;
+            }
+        }
         // to-do: if is the legacy mode, and the key is function key "LockScreen".
         // Switch to the primary display.
         self.tx_input.send(MessageInput::Key((msg, press))).ok();
@@ -2905,6 +2945,7 @@ impl Connection<'_> {
     fn reset_session_scope_for_login(&mut self) {
         self.file_transfer = None;
         self.view_camera = false;
+        self.app_window = false;
         self.terminal = false;
         self.port_forward_address.clear();
         self.terminal_persistent = false;
@@ -2957,6 +2998,10 @@ impl Connection<'_> {
                 push(&port.to_le_bytes());
                 push(&[*multiplex as u8]);
             }
+            Some(login_request::Union::AppWindow(a)) => {
+                let AppWindowLogin { special_fields: _ } = a;
+                push(b"app_window");
+            }
             // Variants this build does not know execute as remote, so they latch as remote.
             None | Some(_) => push(b"remote"),
         }
@@ -2970,6 +3015,7 @@ impl Connection<'_> {
             Some(login_request::Union::ViewCamera(_)) => "view_camera",
             Some(login_request::Union::Terminal(_)) => "terminal",
             Some(login_request::Union::PortForward(_)) => "port_forward",
+            Some(login_request::Union::AppWindow(_)) => "app_window",
             _ => "remote",
         }
     }
@@ -3121,10 +3167,21 @@ impl Connection<'_> {
                     let (addr, _is_rdp) = Self::normalize_port_forward_target(&mut pf);
                     self.port_forward_address = addr;
                 }
+                #[cfg(not(windows))]
+                Some(login_request::Union::AppWindow(_)) => {
+                    self.send_login_error("App windows are only supported on Windows")
+                        .await;
+                    sleep(1.).await;
+                    return false;
+                }
                 _ => {
                     if !self.check_privacy_mode_on().await {
                         return false;
                     }
+                    self.app_window = matches!(
+                        self.lr.union,
+                        Some(login_request::Union::AppWindow(_))
+                    );
                 }
             }
 
@@ -4056,6 +4113,12 @@ impl Connection<'_> {
                     }
                     _ => {}
                 },
+                #[cfg(windows)]
+                Some(message::Union::Misc(misc))
+                    if self.app_window && Self::is_for_desktop(&misc) =>
+                {
+                    log::trace!("Not for an app window, ignored");
+                }
                 Some(message::Union::Misc(misc)) => match misc.union {
                     Some(misc::Union::SwitchDisplay(s)) => {
                         self.handle_switch_display(s).await;
@@ -4205,6 +4268,30 @@ impl Connection<'_> {
                     Some(misc::Union::ChangeSpeakerVolume(v)) => {
                         if !self.view_camera {
                             self.set_speaker_volume(&v).await;
+                        }
+                    }
+                    #[cfg(windows)]
+                    Some(misc::Union::GetWallpaper(_)) => {
+                        if self.is_remote() {
+                            self.send_wallpaper();
+                        }
+                    }
+                    #[cfg(windows)]
+                    Some(misc::Union::GetAppWindows(_)) => {
+                        if let Some(session) = self.app_window_session() {
+                            session.list();
+                        }
+                    }
+                    #[cfg(windows)]
+                    Some(misc::Union::OpenAppWindow(o)) => {
+                        if let Some(session) = self.app_window_session() {
+                            session.open(o);
+                        }
+                    }
+                    #[cfg(windows)]
+                    Some(misc::Union::ResizeAppWindow(size)) => {
+                        if let Some(session) = self.app_window_session() {
+                            session.resize(size);
                         }
                     }
                     Some(misc::Union::AutoAdjustFps(fps)) => video_service::VIDEO_QOS
@@ -4792,7 +4879,7 @@ impl Connection<'_> {
         video_service::refresh();
         self.server.upgrade().map(|s| {
             s.read().unwrap().set_video_service_opt(
-                display.map(|d| (self.video_source(), d)),
+                display.map(|d| (self.video_source(), self.video_idx(d))),
                 video_service::OPTION_REFRESH,
                 super::service::SERVICE_OPTION_VALUE_TRUE,
             );
@@ -4836,11 +4923,93 @@ impl Connection<'_> {
         match video_source {
             VideoSource::Monitor => display_service::get_sync_displays().len(),
             VideoSource::Camera => camera::Cameras::get_sync_cameras().len(),
+            VideoSource::AppWindow => 0,
+        }
+    }
+
+    // The index of the video service that sends the peer's `display`.
+    fn video_idx(&self, display: usize) -> usize {
+        if self.app_window {
+            video_service::app_window_idx(self.inner.id())
+        } else {
+            display
+        }
+    }
+
+    // Not in upstream RustDesk: what changes the desktop or shows it.
+    #[cfg(windows)]
+    fn is_for_desktop(misc: &Misc) -> bool {
+        matches!(
+            misc.union,
+            Some(misc::Union::SwitchDisplay(_))
+                | Some(misc::Union::CaptureDisplays(_))
+                | Some(misc::Union::ToggleVirtualDisplay(_))
+                | Some(misc::Union::TogglePrivacyMode(_))
+                | Some(misc::Union::ChangeResolution(_))
+                | Some(misc::Union::ChangeDisplayResolution(_))
+                | Some(misc::Union::ChangeDisplayScale(_))
+                | Some(misc::Union::MoveWindowToDisplay(_))
+                | Some(misc::Union::MessageQuery(_))
+        )
+    }
+
+    #[cfg(windows)]
+    fn send_wallpaper(&self) {
+        let mut inner = self.inner.clone();
+        tokio::task::spawn_blocking(move || {
+            let jpeg = crate::platform::win_wallpaper::small_jpeg().unwrap_or_else(|e| {
+                log::info!("No wallpaper to send: {}", e);
+                Vec::new()
+            });
+            let mut misc = Misc::new();
+            misc.set_wallpaper(jpeg.into());
+            let mut msg = Message::new();
+            msg.set_misc(misc);
+            inner.send(Arc::new(msg));
+        });
+    }
+
+    // Opening a program is control, so it needs the keyboard permission.
+    #[cfg(windows)]
+    fn app_window_session(&self) -> Option<&super::app_window::AppWindowSession> {
+        self.app_window_session.as_ref().filter(|_| self.keyboard)
+    }
+
+    #[cfg(windows)]
+    fn start_app_window(&mut self) {
+        if self.app_window_session.is_some() {
+            return;
+        }
+        self.app_window_session = Some(super::app_window::AppWindowSession::new(
+            self.inner.clone(),
+            self.server.clone(),
+        ));
+        self.services_subed = true;
+        self.auto_disconnect_timer = Self::get_auto_disconenct_timer();
+        if let Some(s) = self.server.upgrade() {
+            let _h = try_start_record_cursor_pos();
+            let mut noperms = vec![NAME_POS, NAME_WINDOW_FOCUS];
+            if !self.peer_keyboard_enabled() {
+                noperms.push(NAME_CURSOR);
+            }
+            if !self.can_sub_clipboard_service() {
+                noperms.push(super::clipboard_service::NAME);
+            }
+            if !self.audio_enabled() {
+                noperms.push(super::audio_service::NAME);
+            }
+            s.write().unwrap().add_monitor_connection(
+                self.inner.clone(),
+                &noperms,
+                self.video_idx(0),
+            );
         }
     }
 
     fn video_source(&self) -> VideoSource {
-        if self.view_camera {
+        if self.app_window {
+            VideoSource::AppWindow
+        } else if self.view_camera {
             VideoSource::Camera
         } else {
             VideoSource::Monitor
@@ -5215,6 +5384,23 @@ impl Connection<'_> {
 
     async fn update_options(&mut self, o: &OptionMessage) {
         log::info!("Option update: {:?}", o);
+        // The options are the peer's, set while its whole desktop was shown.
+        #[cfg(windows)]
+        let without_desktop;
+        #[cfg(windows)]
+        let o = if self.app_window {
+            without_desktop = OptionMessage {
+                show_remote_cursor: Default::default(),
+                follow_remote_cursor: Default::default(),
+                follow_remote_window: Default::default(),
+                show_my_cursor: Default::default(),
+                privacy_mode: Default::default(),
+                ..o.clone()
+            };
+            &without_desktop
+        } else {
+            o
+        };
         if let Ok(q) = o.image_quality.enum_value() {
             let image_quality;
             if let ImageQuality::NotSet = q {

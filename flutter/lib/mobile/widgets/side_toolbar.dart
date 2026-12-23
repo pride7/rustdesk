@@ -37,7 +37,11 @@ class SideToolbarItem {
 class SideToolbar extends StatefulWidget {
   final List<SideToolbarItem> items;
   final Widget? header;
-  const SideToolbar({Key? key, required this.items, this.header})
+
+  /// Folds the toolbar when this turns true, and unfolds it again after.
+  final bool makeRoom;
+  const SideToolbar(
+      {Key? key, required this.items, this.header, this.makeRoom = false})
       : super(key: key);
 
   @override
@@ -45,7 +49,13 @@ class SideToolbar extends StatefulWidget {
 }
 
 class _SideToolbarState extends State<SideToolbar> {
-  bool _collapsed = false;
+  late bool _collapsed = widget.makeRoom;
+
+  @override
+  void didUpdateWidget(SideToolbar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.makeRoom != oldWidget.makeRoom) _collapsed = widget.makeRoom;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -120,14 +130,14 @@ class _SideToolbarState extends State<SideToolbar> {
         ),
       );
 
-  // Buttons get shorter, down to 40, so that the bar fits a phone held
+  // Buttons get shorter, down to 36, so that the bar fits a phone held
   // sideways without scrolling.
   double _itemHeight() {
     final mq = MediaQuery.of(context);
     final available = mq.size.height - mq.padding.vertical - 12;
     final fixed = 43.0 + (widget.header != null ? 49 : 0);
     if (widget.items.isEmpty) return 50;
-    return ((available - fixed) / widget.items.length).clamp(40.0, 50.0);
+    return ((available - fixed) / widget.items.length).clamp(36.0, 50.0);
   }
 
   Widget _button(SideToolbarItem item, double height) {

@@ -193,6 +193,27 @@ pub fn session_add_sync(
     }
 }
 
+/// Not in upstream RustDesk: a session that shows an app window of a Windows
+/// peer, next to a session with its desktop if there is one.
+pub fn session_add_app_window_sync(
+    session_id: SessionID,
+    id: String,
+    force_relay: bool,
+    password: String,
+    is_shared_password: bool,
+) -> SyncReturn<String> {
+    match crate::flutter::session_add_app_window(
+        &session_id,
+        &id,
+        force_relay,
+        password,
+        is_shared_password,
+    ) {
+        Ok(()) => SyncReturn("".to_owned()),
+        Err(e) => SyncReturn(format!("Failed to add session with id {}, {}", &id, e)),
+    }
+}
+
 pub fn session_start(
     events2ui: StreamSink<EventToUI>,
     session_id: SessionID,
@@ -1000,6 +1021,13 @@ pub fn session_set_force_relay(session_id: SessionID, force_relay: bool) {
 pub fn session_get_peer_windows(session_id: SessionID) {
     if let Some(session) = sessions::get_session_by_session_id(&session_id) {
         session.get_peer_windows();
+    }
+}
+
+/// Sends one of pride7's own requests to the peer, given as JSON.
+pub fn session_pride7_command(session_id: SessionID, command: String) {
+    if let Some(session) = sessions::get_session_by_session_id(&session_id) {
+        session.pride7_command(&command);
     }
 }
 

@@ -12,6 +12,7 @@ import 'package:flutter_hbb/consts.dart';
 import 'package:flutter_hbb/desktop/pages/connection_page.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_setting_page.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_tab_page.dart';
+import 'package:flutter_hbb/desktop/pages/home_devices.dart';
 import 'package:flutter_hbb/desktop/widgets/update_progress.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:flutter_hbb/models/server_model.dart';
@@ -70,7 +71,11 @@ class _DesktopHomePageState extends State<DesktopHomePage>
         else
           _buildCardLeftPane(context),
         if (!isIncomingOnly) const VerticalDivider(width: 1),
-        if (!isIncomingOnly) Expanded(child: buildRightPane(context)),
+        if (!isIncomingOnly)
+          Expanded(
+              child: bind.isOutgoingOnly()
+                  ? buildRightPane(context)
+                  : const HomeRightPane()),
       ],
     )));
   }
@@ -828,6 +833,10 @@ class _DesktopHomePageState extends State<DesktopHomePage>
           connToken: call.arguments['connToken'],
           loginMethod: call.arguments['loginMethod'] ?? '',
         );
+      } else if (call.method == kWindowEventNewAppWindow) {
+        final args = jsonDecode(call.arguments) as List<dynamic>;
+        await rustDeskWinManager.newAppWindow(args[0],
+            app: args[1], forceRelay: args[2]);
       } else if (call.method == kWindowBumpMouse) {
         return RdPlatformChannel.instance.bumpMouse(
           dx: call.arguments['dx'],

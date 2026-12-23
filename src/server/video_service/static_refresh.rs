@@ -194,7 +194,7 @@ impl<'a> StaticRefresh<'a> {
             quality,
             self.hardware_backend,
         ));
-        if !self.source.is_monitor()
+        if self.source.is_camera()
             || self.codec_format == CodecFormat::AV1
             || !self.source_ready
             || (self.repeat_failures >= MAX_REPEAT_FAILURES
@@ -275,7 +275,7 @@ impl<'a> StaticRefresh<'a> {
             };
             self.repeat_output_counter += 1;
             self.repeat_failures = 0;
-            vf.display = self.display_idx as _;
+            vf.display = super::display_in_frame(self.display_idx);
             let mut msg = Message::new();
             msg.set_video_frame(vf);
             self.recorder

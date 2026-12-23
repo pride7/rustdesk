@@ -784,6 +784,21 @@ class RustdeskImpl {
     throw UnimplementedError("sessionSetForceRelay");
   }
 
+  String sessionAddAppWindowSync(
+      {required UuidValue sessionId,
+      required String id,
+      required bool forceRelay,
+      required String password,
+      required bool isSharedPassword,
+      dynamic hint}) {
+    throw UnimplementedError("sessionAddAppWindowSync");
+  }
+
+  Future<void> sessionPride7Command(
+      {required UuidValue sessionId, required String command, dynamic hint}) {
+    throw UnimplementedError("sessionPride7Command");
+  }
+
   Future<void> sessionGetPeerWindows(
       {required UuidValue sessionId, dynamic hint}) {
     throw UnimplementedError("sessionGetPeerWindows");

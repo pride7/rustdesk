@@ -70,6 +70,8 @@ pub mod input_service {
     pub const NAME_WINDOW_FOCUS: &'static str = "";
 }
 
+#[cfg(windows)]
+pub mod app_window;
 mod connection;
 mod login_failure_check;
 pub(crate) mod port_forward_mux;
@@ -429,6 +431,28 @@ impl Server {
     fn is_video_service_name(name: &str) -> bool {
         name.starts_with(VideoSource::Monitor.service_name_prefix())
             || name.starts_with(VideoSource::Camera.service_name_prefix())
+            || name.starts_with(VideoSource::AppWindow.service_name_prefix())
+    }
+
+    #[cfg(windows)]
+    fn add_app_window(&mut self, conn: ConnInner) {
+        let idx = video_service::app_window_idx(conn.id());
+        let name = video_service::get_service_name(VideoSource::AppWindow, idx);
+        // The connection may have ended while the window was opened.
+        if self.connections.contains_key(&conn.id()) && !self.contains(&name) {
+            self.add_service(Box::new(video_service::new(VideoSource::AppWindow, idx)));
+            self.subscribe(&name, conn, true);
+        }
+    }
+
+    #[cfg(windows)]
+    fn remove_app_window(&mut self, conn_id: i32) -> Option<Box<dyn Service>> {
+        let idx = video_service::app_window_idx(conn_id);
+        let name = video_service::get_service_name(VideoSource::AppWindow, idx);
+        let service = self.services.remove(&name)?;
+        service.on_unsubscribe(conn_id);
+        video_service::forget_app_window(idx);
+        Some(service)
     }
 
     pub fn try_add_primary_camera_service(&mut self) {

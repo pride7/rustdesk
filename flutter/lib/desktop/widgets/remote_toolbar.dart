@@ -3,12 +3,15 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_hbb/common/widgets/app_window.dart';
 import 'package:flutter_hbb/common/widgets/audio_input.dart';
 import 'package:flutter_hbb/common/widgets/connect_restore.dart';
 import 'package:flutter_hbb/common/widgets/dialog.dart';
 import 'package:flutter_hbb/common/widgets/keyboard_shortcuts/display.dart';
 import 'package:flutter_hbb/common/widgets/peer_extras.dart';
 import 'package:flutter_hbb/common/widgets/toolbar.dart';
+import 'package:flutter_hbb/desktop/widgets/app_window_cover.dart';
+import 'package:flutter_hbb/models/app_window_model.dart';
 import 'package:flutter_hbb/models/chat_model.dart';
 import 'package:flutter_hbb/models/state_model.dart';
 import 'package:flutter_hbb/consts.dart';
@@ -28,6 +31,7 @@ import './kb_layout_type_chooser.dart';
 import 'package:flutter_hbb/utils/scale.dart';
 import 'package:flutter_hbb/common/widgets/custom_scale_base.dart';
 
+part 'remote_toolbar_app_window.dart';
 part 'remote_toolbar_bar.dart';
 
 enum _ToolbarEdge { top, right, bottom, left }
@@ -823,6 +827,12 @@ class _RemoteToolbarState extends State<RemoteToolbar> {
     toolbarItems.add(_BarDivider(isHorizontal: isHorizontal));
     toolbarItems.add(_CloseMenu(id: widget.id, ffi: widget.ffi));
     toolbarItems.add(_PinMenu(state: widget.state));
+    final appWindow = appWindowOf(widget.ffi);
+    if (appWindow != null) {
+      toolbarItems
+        ..clear()
+        ..addAll(_appWindowToolbarItems(this, appWindow, isHorizontal));
+    }
     final toolbarBorderRadius = _barBorderRadius(edge);
     // innerAxis: how the toolbar icons themselves flow.
     // outerAxis: how the toolbar block and the handle stack against each other

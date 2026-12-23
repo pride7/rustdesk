@@ -263,7 +263,9 @@ class PlatformFFI {
   /// Start listening to the Rust core's events and frames.
   void _startListenEvent(RustdeskImpl rustdeskImpl) {
     final appType =
-        _appType == kAppTypeDesktopRemote ? '$_appType,$kWindowId' : _appType;
+        _appType == kAppTypeDesktopRemote || _appType == kAppTypeDesktopAppWindow
+            ? '$_appType,$kWindowId'
+            : _appType;
     var sink = rustdeskImpl.startGlobalEventStream(appType: appType);
     sink.listen((message) {
       () async {

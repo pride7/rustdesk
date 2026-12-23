@@ -3,6 +3,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common/widgets/dialog.dart';
+import 'package:flutter_hbb/common/widgets/peer_tiles.dart';
 import 'package:flutter_hbb/consts.dart';
 import 'package:flutter_hbb/models/peer_tab_model.dart';
 import 'package:flutter_hbb/models/state_model.dart';
@@ -85,6 +86,7 @@ class _PeerCardState extends State<_PeerCard>
 
   Widget _buildPortrait() {
     final peer = super.widget.peer;
+    if (isMobile) return gestureDetector(child: _buildCoverTile(peer));
     return Card(
         margin: EdgeInsets.symmetric(horizontal: 2),
         child: gestureDetector(
@@ -92,6 +94,21 @@ class _PeerCardState extends State<_PeerCard>
               padding: EdgeInsets.only(left: 12, top: 8, bottom: 8),
               child: _buildPeerTile(context, peer, null)),
         ));
+  }
+
+  Widget _buildCoverTile(Peer peer) {
+    hideUsernameOnCard ??=
+        bind.mainGetBuildinOption(key: kHideUsernameOnCard) == 'Y';
+    return PeerCoverTile(
+      peer: peer,
+      hideUsername: hideUsernameOnCard == true,
+      note: _showNote(peer) ? peer.note : '',
+      tagColors: _frontN(peer.tags, 10)
+          .map((e) => gFFI.abModel.getCurrentAbTagColor(e))
+          .toList(),
+      hasPassword: _shouldBuildPasswordIcon(peer),
+      trailing: checkBoxOrActionMorePortrait(peer),
+    );
   }
 
   Widget _buildLandscape() {
@@ -1365,6 +1382,15 @@ class MyGroupPeerCard extends BasePeerCard {
   @protected
   @override
   void _update() => gFFI.groupModel.pull();
+}
+
+/// Shows the menu of [card] where the peer is not shown as a card.
+Future<void> showPeerCardMenu(
+    BuildContext context, BasePeerCard card, RelativeRect position) async {
+  final items = await card._buildPopupMenuEntry(context);
+  if (!context.mounted) return;
+  await mod_menu.showMenu(
+      context: context, position: position, items: items, elevation: 8);
 }
 
 void _rdpDialog(String id) async {

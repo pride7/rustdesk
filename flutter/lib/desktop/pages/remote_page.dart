@@ -9,17 +9,22 @@ import 'package:provider/provider.dart';
 import 'package:flutter_hbb/models/state_model.dart';
 
 import '../../consts.dart';
+import '../../common/widgets/app_window.dart';
 import '../../common/widgets/overlay.dart';
 import '../../common/widgets/remote_input.dart';
+import '../../common/widgets/stall_notice.dart';
 import '../../common.dart';
+import '../../common/view_only_session.dart';
 import '../../common/widgets/dialog.dart';
 import '../../common/widgets/toolbar.dart';
+import '../../models/app_window_model.dart';
 import '../../models/model.dart';
 import '../../models/input_model.dart';
 import '../../models/platform_model.dart';
 import '../../models/shortcut_model.dart';
 import '../../common/shared_state.dart';
 import '../../utils/image.dart';
+import '../widgets/app_window_cover.dart';
 import '../widgets/remote_toolbar.dart';
 import '../widgets/kb_layout_type_chooser.dart';
 import '../widgets/tabbar_widget.dart';
@@ -48,6 +53,8 @@ class RemotePage extends StatefulWidget {
     this.switchUuid,
     this.forceRelay,
     this.isSharedPassword,
+    this.isAppWindow = false,
+    this.app,
   }) : super(key: key) {
     initSharedStates(id);
   }
@@ -63,6 +70,10 @@ class RemotePage extends StatefulWidget {
   final String? switchUuid;
   final bool? forceRelay;
   final bool? isSharedPassword;
+  // Not in upstream RustDesk: the page shows an app of the peer, or lets the
+  // user pick one, instead of its desktop.
+  final bool isAppWindow;
+  final PeerAppInfo? app;
   final SimpleWrapper<State<RemotePage>?> _lastState = SimpleWrapper(null);
   final DesktopTabController? tabController;
 
@@ -151,6 +162,7 @@ class _RemotePageState extends State<RemotePage>
   void initState() {
     super.initState();
     _ffi = FFI(widget.sessionId);
+    if (widget.isAppWindow) initAppWindow(_ffi, widget.app).start();
     if (isMacOS) {
       // SchedulerBinding.instance.lifecycleState is null in the first connection in a new window.
       _macOSLifecycleState = SchedulerBinding.instance.lifecycleState;
@@ -190,6 +202,7 @@ class _RemotePageState extends State<RemotePage>
       display: widget.display,
       displays: widget.displays,
     );
+    if (widget.tabWindowId == null) applyViewOnlySession(_ffi, widget.id);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: []);
       _ffi.dialogManager
@@ -670,6 +683,7 @@ class _RemotePageState extends State<RemotePage>
     // MouseRegion.onExit never fired (e.g., tab closed while cursor inside).
     if (!isWeb) bind.hostStopSystemKeyPropagate(stopped: true);
 
+    appWindowOf(_ffi)?.dispose();
     _pointerLockCenterDebounceTimer?.cancel();
     _pointerLockCenterDebounceTimer = null;
     _waylandKeyboardModeWorker?.dispose();
@@ -706,9 +720,11 @@ class _RemotePageState extends State<RemotePage>
         /// the Overlay key will be set with _blockableOverlayState in BlockableOverlay
         /// see override build() in [BlockableOverlay]
         state: _blockableOverlayState,
-        underlying: Container(
-          color: Colors.transparent,
-        ),
+        underlying: widget.isAppWindow
+            ? AppWindowCover(ffi: _ffi)
+            : Container(
+                color: Colors.transparent,
+              ),
       );
 
   Widget buildBody(BuildContext context) {
@@ -760,6 +776,9 @@ class _RemotePageState extends State<RemotePage>
                   },
                   inputModel: _ffi.inputModel,
                   child: getBodyForDesktop(context))),
+          if (widget.isAppWindow && _ffi.ffiModel.waitForFirstImage.isFalse)
+            AppWindowCover(ffi: _ffi),
+          StallNotice(ffi: _ffi),
           Stack(
             children: [
               _ffi.ffiModel.pi.isSet.isTrue &&
@@ -785,7 +804,8 @@ class _RemotePageState extends State<RemotePage>
               // Use Overlay to enable rebuild every time on menu button click.
               // Hide toolbar when relative mouse mode is active to prevent
               // cursor from escaping to toolbar area.
-              Obx(() => _ffi.inputModel.relativeMouseMode.value
+              Obx(() => _ffi.inputModel.relativeMouseMode.value ||
+                      (appWindowOf(_ffi)?.isCovered ?? false)
                   ? const Offstage()
                   : _ffi.ffiModel.pi.isSet.isTrue
                       ? Overlay(initialEntries: [

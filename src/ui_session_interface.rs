@@ -1685,6 +1685,43 @@ impl<T: InvokeUiSession> Session<T> {
         self.send(Data::Message(msg));
     }
 
+    /// Sends one of pride7's own requests, given as JSON. They are answered
+    /// with a `pride7_event`.
+    pub fn pride7_command(&self, command: &str) {
+        let v: serde_json::Value = serde_json::from_str(command).unwrap_or_default();
+        let text = |key: &str| v[key].as_str().unwrap_or_default().to_owned();
+        let size = AppWindowSize {
+            width: v["width"].as_i64().unwrap_or_default() as i32,
+            height: v["height"].as_i64().unwrap_or_default() as i32,
+            ..Default::default()
+        };
+        let mut misc = Misc::new();
+        match v["command"].as_str().unwrap_or_default() {
+            "get_app_windows" => misc.set_get_app_windows(true),
+            "open_app_window" => misc.set_open_app_window(OpenAppWindow {
+                target: Some(AppWindowTarget {
+                    name: text("name"),
+                    path: text("path"),
+                    app_id: text("app_id"),
+                    window: v["window"].as_i64().unwrap_or_default(),
+                    ..Default::default()
+                })
+                .into(),
+                size: Some(size).into(),
+                ..Default::default()
+            }),
+            "resize_app_window" => misc.set_resize_app_window(size),
+            "get_wallpaper" => misc.set_get_wallpaper(true),
+            other => {
+                log::error!("Unknown command: {}", other);
+                return;
+            }
+        }
+        let mut msg = Message::new();
+        msg.set_misc(misc);
+        self.send(Data::Message(msg));
+    }
+
     /// Sets the volume of a Windows peer's speakers, or only asks for it with
     /// a negative `volume`. It answers with `SpeakerVolume`.
     pub fn set_speaker_volume(&self, volume: i32, muted: bool) {

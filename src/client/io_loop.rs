@@ -265,8 +265,11 @@ impl<T: InvokeUiSession> Remote<T> {
                 #[cfg(any(target_os = "windows", feature = "unix-file-copy-paste"))]
                 {
                     if self.handler.is_default() {
+                        let app_window = self.handler.lc.read().unwrap().app_window.clone();
                         (self.client_conn_id, rx_clip_client_holder.0) =
-                            clipboard::get_rx_cliprdr_client(&self.handler.get_id());
+                            clipboard::get_rx_cliprdr_client(
+                                &app_window.unwrap_or_else(|| self.handler.get_id()),
+                            );
                         log::debug!("get cliprdr client for conn_id {}", self.client_conn_id);
                         let client_conn_id = self.client_conn_id;
                         rx_clip_client_holder.1 = Some(crate::SimpleCallOnReturn {
@@ -2513,6 +2516,41 @@ impl<T: InvokeUiSession> Remote<T> {
                             .ui_handler
                             .pride7_event("peer_windows", &[("windows", &windows)]);
                     }
+                    Some(misc::Union::AppWindows(a)) => {
+                        let apps: Vec<_> = a
+                            .targets
+                            .iter()
+                            .map(|a| {
+                                serde_json::json!({
+                                    "name": a.name,
+                                    "path": a.path,
+                                    "app_id": a.app_id,
+                                    "window": a.window,
+                                    "title": a.title,
+                                    "icon": crate::encode64(&a.icon),
+                                })
+                            })
+                            .collect();
+                        let apps = serde_json::to_string(&apps).unwrap_or_default();
+                        self.handler
+                            .ui_handler
+                            .pride7_event("app_windows", &[("apps", &apps)]);
+                    }
+                    Some(misc::Union::AppWindowState(s)) => {
+                        self.handler.ui_handler.pride7_event(
+                            "app_window_state",
+                            &[
+                                ("state", &format!("{:?}", s.state.enum_value_or_default())),
+                                ("title", &s.title),
+                                ("error", &s.error),
+                            ],
+                        );
+                    }
+                    Some(misc::Union::Wallpaper(jpeg)) => {
+                        self.handler
+                            .ui_handler
+                            .pride7_event("wallpaper", &[("jpeg", &crate::encode64(&jpeg))]);
+                    }
                     Some(misc::Union::SpeakerVolume(v)) => {
                         self.handler.ui_handler.pride7_event(
                             "speaker_volume",
@@ -2527,6 +2565,10 @@ impl<T: InvokeUiSession> Remote<T> {
                 Some(message::Union::TestDelay(t)) => {
                     self.handler.handle_test_delay(t, peer).await;
                 }
+                #[cfg(feature = "flutter")]
+                Some(message::Union::AudioFrame(_))
+                    if self.handler.lc.read().unwrap().app_window.is_some()
+                        && !crate::flutter::sessions::app_window_plays_audio(&self.handler.lc) => {}
                 Some(message::Union::AudioFrame(frame)) => {
                     if !self.handler.lc.read().unwrap().disable_audio.v {
                         self.audio_sender

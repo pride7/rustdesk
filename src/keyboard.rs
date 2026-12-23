@@ -689,6 +689,33 @@ fn should_block_relative_mouse_shortcut(key: Key, is_press: bool) -> bool {
     false
 }
 
+// Not in upstream RustDesk. An app window sits among the windows of this
+// computer, so the keys that switch between windows are for this computer.
+#[cfg(any(target_os = "windows", target_os = "macos"))]
+fn stays_local(key: Key) -> bool {
+    #[cfg(target_os = "windows")]
+    let meta = rdev::get_modifier(Key::MetaLeft) || rdev::get_modifier(Key::MetaRight);
+    #[cfg(target_os = "macos")]
+    let meta = {
+        let modifiers = MODIFIERS_STATE.lock().unwrap();
+        [Key::MetaLeft, Key::MetaRight]
+            .iter()
+            .any(|k| modifiers.get(k).copied().unwrap_or(false))
+    };
+    #[cfg(target_os = "windows")]
+    let local = meta
+        || matches!(key, Key::MetaLeft | Key::MetaRight)
+        || (matches!(key, Key::Tab | Key::Escape) && rdev::get_modifier(Key::Alt));
+    #[cfg(target_os = "macos")]
+    let local = meta && matches!(key, Key::Tab | Key::BackQuote);
+    #[cfg(feature = "flutter")]
+    return local
+        && crate::flutter::get_cur_session()
+            .map_or(false, |s| s.lc.read().unwrap().app_window.is_some());
+    #[cfg(not(feature = "flutter"))]
+    return local && false;
+}
+
 fn start_grab_loop() {
     #[cfg(windows)]
     client::set_unicode_input_enabled(
@@ -722,7 +749,7 @@ fn start_grab_loop() {
                 return None;
             }
 
-            let res = if KEYBOARD_HOOKED.load(Ordering::SeqCst) {
+            let res = if KEYBOARD_HOOKED.load(Ordering::SeqCst) && !stays_local(key) {
                 client::process_event(&get_keyboard_mode(), &event, None);
                 if is_press {
                     None

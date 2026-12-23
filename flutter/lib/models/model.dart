@@ -28,7 +28,10 @@ import 'package:flutter_hbb/models/desktop_render_texture.dart';
 import 'package:flutter_hbb/models/terminal_model.dart';
 import 'package:flutter_hbb/common/shared_state.dart';
 import 'package:flutter_hbb/common/widgets/connect_restore.dart';
+import 'package:flutter_hbb/common/widgets/peer_cover.dart';
 import 'package:flutter_hbb/common/widgets/peer_extras.dart';
+import 'package:flutter_hbb/models/app_window_model.dart';
+import 'package:flutter_hbb/common/widgets/stall_notice.dart';
 import 'package:flutter_hbb/utils/multi_window_manager.dart';
 import 'package:flutter_hbb/utils/http_service.dart' as http;
 import 'package:tuple/tuple.dart';
@@ -334,6 +337,7 @@ class FfiModel with ChangeNotifier {
     return (evt) async {
       var name = evt['name'];
       if (name == 'msgbox') {
+        if (parent.target != null) stallNotice(parent.target!).reset();
         handleMsgBox(evt, sessionId, peerId);
       } else if (name == 'close_connection') {
         closeConnection(id: peerId);
@@ -399,10 +403,17 @@ class FfiModel with ChangeNotifier {
         parent.target?.serverModel.onClientRemove(evt);
       } else if (name == 'update_quality_status') {
         parent.target?.qualityMonitorModel.updateQualityStatus(evt);
+        if (parent.target != null) {
+          stallNotice(parent.target!).onQualityStatus(evt);
+        }
       } else if (name == 'peer_windows' || name == 'speaker_volume') {
         if (parent.target != null) {
           handlePeerExtrasEvent(parent.target!, name, evt);
         }
+      } else if (name == 'app_windows' || name == 'app_window_state') {
+        appWindowOf(parent.target)?.handleEvent(name, evt);
+      } else if (name == 'wallpaper') {
+        unawaited(savePeerCover(peerId, base64Decode(evt['jpeg'])));
       } else if (name == 'update_block_input_state') {
         updateBlockInputState(evt, peerId);
       } else if (name == 'update_privacy_mode') {
@@ -1126,6 +1137,7 @@ class FfiModel with ChangeNotifier {
       bool forceRelay) {
     // Disable relative mouse mode before reconnecting to ensure cursor is released.
     parent.target?.inputModel.setRelativeMouseMode(false);
+    if (parent.target != null) stallNotice(parent.target!).reset();
     _cancelPendingMonitorRestore();
     bind.sessionReconnect(sessionId: sessionId, forceRelay: forceRelay);
     clearPermissions();
@@ -1195,7 +1207,7 @@ class FfiModel with ChangeNotifier {
       closeConnection();
     }
 
-    if (waitForFirstImage.isFalse) return;
+    if (waitForFirstImage.isFalse || appWindowOf(parent.target) != null) return;
     // A second show under the same tag would orphan the first overlay: no dismiss can reach it.
     clearWaitingForImage(dialogManager, sessionId);
     dialogManager.show(
@@ -1507,6 +1519,20 @@ class FfiModel with ChangeNotifier {
     }
 
     notifyListeners();
+
+    if (!isCache &&
+        !isWeb &&
+        _pi.platformAdditions['support_app_window'] == true) {
+      // For the home page's picture of this peer.
+      bind.sessionPride7Command(
+          sessionId: sessionId, command: '{"command":"get_wallpaper"}');
+    }
+    final appWindow = appWindowOf(parent.target);
+    if (appWindow != null) {
+      _cancelPendingMonitorRestore();
+      appWindow.onPeerInfo();
+      return;
+    }
 
     if (!isCache) {
       tryUseAllMyDisplaysForTheRemoteSession(peerId);
@@ -2475,7 +2501,9 @@ class CanvasModel with ChangeNotifier {
   updateSize() => _size = getSize();
 
   updateViewStyle({refreshMousePos = true, notify = true}) async {
-    final style = await bind.sessionGetViewStyle(sessionId: sessionId);
+    final style = appWindowOf(parent.target) != null
+        ? kRemoteViewStyleAdaptive
+        : await bind.sessionGetViewStyle(sessionId: sessionId);
     if (style == null) {
       return;
     }
@@ -4247,7 +4275,15 @@ class FFI {
     final isNewPeer = tabWindowId == null;
     // If tabWindowId != null, this session is a "tab -> window" one.
     // Else this session is a new one.
-    if (isNewPeer) {
+    if (appWindowOf(this) != null) {
+      bind.sessionAddAppWindowSync(
+        sessionId: sessionId,
+        id: id,
+        forceRelay: forceRelay ?? false,
+        password: password ?? '',
+        isSharedPassword: isSharedPassword ?? false,
+      );
+    } else if (isNewPeer) {
       // ignore: unused_local_variable
       final addRes = bind.sessionAddSync(
         sessionId: sessionId,

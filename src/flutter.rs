@@ -1390,6 +1390,52 @@ pub fn session_add(
     Ok(session)
 }
 
+/// Not in upstream RustDesk, see `session_add_app_window_sync`.
+pub fn session_add_app_window(
+    session_id: &SessionID,
+    id: &str,
+    force_relay: bool,
+    password: String,
+    is_shared_password: bool,
+) -> ResultType<()> {
+    if sessions::get_session_by_session_id(session_id).is_some() {
+        bail!("same session id is found");
+    }
+    LocalConfig::set_remote_id(id);
+    let (preset_password, shared_password) = if is_shared_password {
+        (Default::default(), Some(password))
+    } else {
+        (password, None)
+    };
+    let session: Session<FlutterHandler> = Session {
+        password: preset_password,
+        server_keyboard_enabled: Arc::new(RwLock::new(true)),
+        server_file_transfer_enabled: Arc::new(RwLock::new(true)),
+        server_clipboard_enabled: Arc::new(RwLock::new(true)),
+        reconnect_count: Arc::new(AtomicUsize::new(0)),
+        ..Default::default()
+    };
+    // Also names its file clipboard channel. Under the peer's id it would wait
+    // for the channel of another session with that peer.
+    let name = format!("{id}/app-window/{session_id}");
+    {
+        let mut lc = session.lc.write().unwrap();
+        lc.initialize(
+            id.to_owned(),
+            ConnType::DEFAULT_CONN,
+            None,
+            force_relay,
+            get_adapter_luid(),
+            shared_password,
+            None,
+            "",
+        );
+        lc.app_window = Some(name.clone());
+    }
+    sessions::insert_app_window(name, session_id.to_owned(), Arc::new(session));
+    Ok(())
+}
+
 /// start a session with the given id.
 ///
 /// # Arguments
@@ -2120,6 +2166,7 @@ pub mod sessions {
         if !LocalConfig::get_bool_option(
             keys::OPTION_ALLOW_CLOSE_OTHER_CONNECTIONS_ON_REMOTE_DESKTOP_WINDOW_CLOSE,
         ) || !desktop.is_default()
+            || desktop.lc.read().unwrap().app_window.is_some()
         {
             return;
         }
@@ -2323,6 +2370,46 @@ pub mod sessions {
             .insert(session_id, Default::default());
         #[cfg(not(any(target_os = "android", target_os = "ios")))]
         update_session_count_to_server();
+    }
+
+    // Under a name of its own, so that looking the peer up does not find it
+    // and one peer can have several.
+    pub fn insert_app_window(name: String, session_id: SessionID, session: FlutterSession) {
+        session
+            .ui_handler
+            .session_handlers
+            .write()
+            .unwrap()
+            .insert(session_id, Default::default());
+        SESSIONS
+            .write()
+            .unwrap()
+            .insert((name, ConnType::DEFAULT_CONN), session);
+        #[cfg(not(any(target_os = "android", target_os = "ios")))]
+        update_session_count_to_server();
+    }
+
+    /// The sound of a peer is played once: by the session with its desktop,
+    /// else by one of its app windows. For the app window with `lc`.
+    pub fn app_window_plays_audio(lc: &Arc<RwLock<LoginConfigHandler>>) -> bool {
+        let id = lc.read().unwrap().get_id().to_owned();
+        let sessions = SESSIONS.read().unwrap();
+        let mut first = None;
+        for ((key, conn_type), s) in sessions.iter() {
+            if *conn_type != ConnType::DEFAULT_CONN
+                || s.get_id() != id
+                || !s.connection_round_state.lock().unwrap().is_connected()
+            {
+                continue;
+            }
+            if s.lc.read().unwrap().app_window.is_none() {
+                return false;
+            }
+            if first.as_ref().map_or(true, |(k, _)| key < *k) {
+                first = Some((key, Arc::ptr_eq(&s.lc, lc)));
+            }
+        }
+        first.map_or(true, |(_, is_this)| is_this)
     }
 
     #[inline]
