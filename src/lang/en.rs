@@ -297,5 +297,8 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("login-wayland-drm-tip", "To access the Wayland login screen, try DRM screen capture or switch it to X11."),
         ("unicode-input-tip", "Capture Unicode text sent by tools such as KeePassXC Auto-Type. Requires input source 1."),
         ("draft_input_tip", "Type with your phone's keyboard, then send"),
+        ("draft_desktop_tip", "Type it here with this computer's input method, then send it in one go"),
+        ("app_window_paused_tip", "The app shows again by itself when that is over. Open the whole desktop to deal with it."),
+        ("app_window_unsupported_tip", "The remote device cannot show a single app. It needs Windows with a pride7 build that can."),
     ].iter().cloned().collect();
 }

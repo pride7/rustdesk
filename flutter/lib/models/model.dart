@@ -28,6 +28,7 @@ import 'package:flutter_hbb/models/desktop_render_texture.dart';
 import 'package:flutter_hbb/models/terminal_model.dart';
 import 'package:flutter_hbb/common/shared_state.dart';
 import 'package:flutter_hbb/common/widgets/connect_restore.dart';
+import 'package:flutter_hbb/common/widgets/peer_cover.dart';
 import 'package:flutter_hbb/common/widgets/peer_extras.dart';
 import 'package:flutter_hbb/models/app_window_model.dart';
 import 'package:flutter_hbb/common/widgets/stall_notice.dart';
@@ -411,6 +412,8 @@ class FfiModel with ChangeNotifier {
         }
       } else if (name == 'app_windows' || name == 'app_window_state') {
         appWindowOf(parent.target)?.handleEvent(name, evt);
+      } else if (name == 'wallpaper') {
+        unawaited(savePeerCover(peerId, base64Decode(evt['jpeg'])));
       } else if (name == 'update_block_input_state') {
         updateBlockInputState(evt, peerId);
       } else if (name == 'update_privacy_mode') {
@@ -1517,6 +1520,11 @@ class FfiModel with ChangeNotifier {
 
     notifyListeners();
 
+    if (!isCache && _pi.platformAdditions['support_app_window'] == true) {
+      // For the home page's picture of this peer.
+      bind.sessionPride7Command(
+          sessionId: sessionId, command: '{"command":"get_wallpaper"}');
+    }
     final appWindow = appWindowOf(parent.target);
     if (appWindow != null) {
       _cancelPendingMonitorRestore();
