@@ -4117,7 +4117,7 @@ impl Connection<'_> {
                 Some(message::Union::Misc(misc))
                     if self.app_window && Self::is_for_desktop(&misc) =>
                 {
-                    log::debug!("Not for an app window, ignored");
+                    log::trace!("Not for an app window, ignored");
                 }
                 Some(message::Union::Misc(misc)) => match misc.union {
                     Some(misc::Union::SwitchDisplay(s)) => {

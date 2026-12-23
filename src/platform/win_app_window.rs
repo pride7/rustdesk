@@ -169,9 +169,7 @@ fn launch(target: &AppWindowTarget) -> ResultType<()> {
 /// Open and visible, maybe minimized. A program that closes to the tray hides
 /// its window instead of closing it.
 pub fn is_open(window: i64) -> bool {
-    unsafe {
-        IsWindow(Some(handle(window))).as_bool() && IsWindowVisible(handle(window)).as_bool()
-    }
+    unsafe { IsWindow(Some(handle(window))).as_bool() && IsWindowVisible(handle(window)).as_bool() }
 }
 
 pub fn title(window: i64) -> String {
@@ -228,9 +226,8 @@ pub fn unminimize(window: i64) {
 pub fn resize(window: i64, size: &AppWindowSize) {
     let hwnd = handle(window);
     unsafe {
-        let resizable = GetWindowLongPtrW(hwnd, GWL_STYLE) as u32
-            & (WS_THICKFRAME.0 | WS_MAXIMIZEBOX.0)
-            != 0;
+        let resizable =
+            GetWindowLongPtrW(hwnd, GWL_STYLE) as u32 & (WS_THICKFRAME.0 | WS_MAXIMIZEBOX.0) != 0;
         let mut monitor = MONITORINFO {
             cbSize: mem::size_of::<MONITORINFO>() as u32,
             ..Default::default()
@@ -272,7 +269,12 @@ pub fn resize(window: i64, size: &AppWindowSize) {
             h + (bounds.top - outer.top) + (outer.bottom - bounds.bottom),
             SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS,
         ) {
-            log::warn!("Failed to resize the window: {}", e);
+            hbb_common::throttled_log!(
+                Duration::from_secs(5),
+                warn,
+                "Failed to resize the window: {}",
+                e
+            );
         }
     }
 }
@@ -398,11 +400,17 @@ mod tests {
         let exe = r"C:\Users\a\AppData\Local\Discord\app-1.0\Discord.exe";
         assert_eq!(fit(discord, exe), Some(2));
         assert_eq!(
-            fit(r"C:\Windows\System32\notepad.exe", r"C:\Program Files\WindowsApps\N\Notepad.exe"),
+            fit(
+                r"C:\Windows\System32\notepad.exe",
+                r"C:\Program Files\WindowsApps\N\Notepad.exe"
+            ),
             Some(1)
         );
         // Not every program next to one in a folder of Windows.
-        assert_eq!(fit(r"C:\Windows\explorer.exe", r"C:\Windows\System32\cmd.exe"), None);
+        assert_eq!(
+            fit(r"C:\Windows\explorer.exe", r"C:\Windows\System32\cmd.exe"),
+            None
+        );
     }
 
     #[test]

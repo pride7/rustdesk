@@ -48,11 +48,10 @@ use windows::{
         UI::{
             Shell::{
                 BHID_EnumItems, FOLDERID_AppsFolder, IEnumShellItems, IShellItem, IShellItem2,
-                IShellItemImageFactory, PropertiesSystem::{
-                    IPropertyStore, SHGetPropertyStoreForWindow,
-                },
-                SHCreateItemFromParsingName, SHGetKnownFolderItem, ShellExecuteExW, KF_FLAG_DEFAULT,
-                SEE_MASK_FLAG_NO_UI, SEE_MASK_NOASYNC, SHELLEXECUTEINFOW, SIGDN,
+                IShellItemImageFactory,
+                PropertiesSystem::{IPropertyStore, SHGetPropertyStoreForWindow},
+                SHCreateItemFromParsingName, SHGetKnownFolderItem, ShellExecuteExW,
+                KF_FLAG_DEFAULT, SEE_MASK_FLAG_NO_UI, SEE_MASK_NOASYNC, SHELLEXECUTEINFOW, SIGDN,
                 SIGDN_NORMALDISPLAY, SIGDN_PARENTRELATIVEPARSING, SIIGBF_ICONONLY,
             },
             WindowsAndMessaging::{GetWindowThreadProcessId, SW_SHOWNORMAL},
@@ -557,10 +556,20 @@ mod tests {
             ],
             Path::new(r"C:\RustDesk\rustdesk.exe"),
         );
-        let got: Vec<_> = targets.iter().map(|t| (t.window, t.name.as_str())).collect();
+        let got: Vec<_> = targets
+            .iter()
+            .map(|t| (t.window, t.name.as_str()))
+            .collect();
         assert_eq!(
             got,
-            [(1, "微信"), (2, "Notes"), (4, "by itself"), (5, "微信"), (0, "Mail"), (0, "Zip")]
+            [
+                (1, "微信"),
+                (2, "Notes"),
+                (4, "by itself"),
+                (5, "微信"),
+                (0, "Mail"),
+                (0, "Zip")
+            ]
         );
     }
 

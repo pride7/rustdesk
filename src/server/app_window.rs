@@ -243,10 +243,9 @@ impl Keeper {
                     self.set_state(State::Opening, "", "");
                     let target = open.target.unwrap_or_default();
                     let shared = self.shared.clone();
-                    let opened = win_app_window::open(&target, || {
-                        shared.closed.load(Ordering::Relaxed)
-                    })
-                    .and_then(|(window, started)| self.start(target, window, !started));
+                    let opened =
+                        win_app_window::open(&target, || shared.closed.load(Ordering::Relaxed))
+                            .and_then(|(window, started)| self.start(target, window, !started));
                     self.report(opened);
                 }
                 Ok(Command::Resize(size)) => {
