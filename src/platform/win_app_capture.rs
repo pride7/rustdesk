@@ -68,9 +68,9 @@ use windows::{
         UI::{
             HiDpi::{SetProcessDpiAwarenessContext, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2},
             WindowsAndMessaging::{
-                EnumWindows, GetAncestor, GetClassNameW, GetDesktopWindow, GetWindow,
-                GetWindowLongPtrW, GetWindowRect, GetWindowThreadProcessId, IsIconic, IsWindow,
-                IsWindowVisible, GA_ROOTOWNER, GWL_EXSTYLE, GW_OWNER, WS_EX_APPWINDOW,
+                EnumWindows, GetAncestor, GetClassNameW, GetDesktopWindow, GetForegroundWindow,
+                GetWindow, GetWindowLongPtrW, GetWindowRect, GetWindowThreadProcessId, IsIconic,
+                IsWindow, IsWindowVisible, GA_ROOTOWNER, GWL_EXSTYLE, GW_OWNER, WS_EX_APPWINDOW,
                 WS_EX_LAYERED, WS_EX_NOREDIRECTIONBITMAP, WS_EX_TOOLWINDOW, WS_EX_TRANSPARENT,
             },
         },
@@ -98,6 +98,8 @@ struct Header {
     beat: AtomicU32,
     stop: AtomicU32,
     resend: AtomicU32,
+    // Another person works at the computer.
+    background: AtomicU32,
     seq: AtomicU32,
     taken: AtomicU32,
     width: AtomicU32,
@@ -305,6 +307,24 @@ impl Frames {
         h.popup_count
             .store(popups.len().min(MAX_POPUPS) as u32, Ordering::Release);
         h.popup_version.fetch_add(1, Ordering::AcqRel);
+    }
+
+    pub fn set_background(&self, on: bool) {
+        self.header().background.store(on as u32, Ordering::Release);
+    }
+
+    /// The popup drawn at a point of the picture.
+    pub fn popup_at(&self, x: i32, y: i32) -> Option<i64> {
+        let h = self.header();
+        let sx = x + h.left.load(Ordering::Acquire);
+        let sy = y + h.top.load(Ordering::Acquire);
+        self.popups()
+            .iter()
+            .find(|p| {
+                let (left, top) = (p.left + p.dx, p.top + p.dy);
+                sx >= left && sx < left + p.width && sy >= top && sy < top + p.height
+            })
+            .map(|p| p.window as i64)
     }
 
     pub fn has_popup(&self, window: i32) -> bool {
@@ -560,6 +580,9 @@ unsafe fn capture(frames: &Frames, window: HWND, server: u32) -> ResultType<()> 
         dirty |= source.poll()?;
         if next_popups <= Instant::now() {
             let started = Instant::now();
+            if header.background.load(Ordering::Acquire) != 0 {
+                popups.leave_out_front();
+            }
             let images = popups.capture();
             dirty |= images != last_popups;
             last_popups = images;
@@ -1044,6 +1067,8 @@ struct Popups {
     // The program's other windows that were open before. One it opens later,
     // such as a picture viewer, is shown over the window.
     others: HashSet<isize>,
+    // The one in front, and for how many rounds.
+    front: (isize, u32),
     exes: HashMap<u32, String>,
 }
 
@@ -1053,6 +1078,7 @@ impl Popups {
             window,
             exe: String::new(),
             others: HashSet::new(),
+            front: (0, 0),
             exes: HashMap::new(),
         };
         popups.exe = popups.exe_of(window);
@@ -1071,6 +1097,22 @@ impl Popups {
             .entry(pid)
             .or_insert_with(|| process_exe(pid).unwrap_or_default().to_lowercase())
             .clone()
+    }
+
+    // In the background mode the other person can open more windows of the
+    // program too. Those stay in front, while one that comes there because of
+    // the controller is put back at once, see `win_background_input`.
+    fn leave_out_front(&mut self) {
+        let front = unsafe { GetAncestor(GetForegroundWindow(), GA_ROOTOWNER) };
+        let id = front.0 as isize;
+        self.front = if id == self.front.0 {
+            (id, self.front.1.saturating_add(1))
+        } else {
+            (id, 1)
+        };
+        if self.front.1 >= 3 && front != self.window && is_app_window(front) {
+            self.others.insert(id);
+        }
     }
 
     fn belongs(&mut self, window: HWND, near: &RECT) -> bool {

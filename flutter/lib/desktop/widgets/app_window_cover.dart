@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/common/widgets/app_window.dart';
+import 'package:flutter_hbb/desktop/widgets/app_background_notice.dart';
 import 'package:flutter_hbb/models/app_window_model.dart';
 import 'package:flutter_hbb/models/model.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
@@ -21,7 +22,7 @@ class AppWindowCover extends StatelessWidget {
     if (model == null) return const Offstage();
     return Obx(() {
       if (model.picking.isTrue) return _AppPicker(model: model);
-      if (!model.isCovered) return const Offstage();
+      if (!model.isCovered) return AppBackgroundNotice(model: model);
       // The dialogs of the connection show above it.
       if (model.phase.value == AppWindowPhase.connecting) {
         return Container(color: Colors.transparent);

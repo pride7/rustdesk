@@ -26,7 +26,17 @@ class _Binding extends Fake implements RustdeskImpl {
   @override
   String mainGetPeerOptionSync(
           {required String id, required String key, dynamic hint}) =>
-      '';
+      options['$id/$key'] ?? '';
+  @override
+  bool mainSetPeerOptionSync(
+      {required String id,
+      required String key,
+      required String value,
+      dynamic hint}) {
+    options['$id/$key'] = value;
+    return true;
+  }
+
   @override
   Future<void> sessionPride7Command(
       {required UuidValue sessionId,
@@ -95,6 +105,31 @@ void main() {
         ['get_app_windows', 'open_app_window', 'open_app_window']);
     expect(binding.commands.last['path'], notepad.path);
     expect(binding.commands.last['width'], 900);
+  });
+
+  test('the background mode is kept for the peer, if it still has it', () {
+    final ffi = _FFI();
+    final additions = ffi.ffiModel.pi.platformAdditions;
+    additions['support_app_window'] = true;
+    additions['support_app_background'] = true;
+    final model = AppWindowModel(ffi, notepad)..onPeerInfo();
+    expect(binding.commands.map((c) => c['command']), ['open_app_window']);
+    model.setBackground(true);
+    model.handleEvent(
+        'app_window_state', {'state': 'NotInBackground', 'error': 'drop'});
+    expect(model.notice.value, AppBackgroundEvent.drop);
+
+    // Before the app opens, so that it never comes to the front.
+    binding.commands.clear();
+    AppWindowModel(ffi, notepad).onPeerInfo();
+    expect(binding.commands.first,
+        {'command': 'app_window_background', 'on': true});
+    expect(binding.commands.last['command'], 'open_app_window');
+
+    binding.commands.clear();
+    additions.remove('support_app_background');
+    AppWindowModel(ffi, notepad).onPeerInfo();
+    expect(binding.commands.map((c) => c['command']), ['open_app_window']);
   });
 
   test('apps are pinned per peer, once', () async {

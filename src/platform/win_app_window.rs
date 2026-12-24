@@ -242,7 +242,7 @@ pub fn resize(window: i64, size: &AppWindowSize) {
             return;
         }
         if resizable && IsZoomed(hwnd).as_bool() {
-            let _ = ShowWindowAsync(hwnd, SW_RESTORE);
+            let _ = ShowWindowAsync(hwnd, SW_SHOWNOACTIVATE);
             let started = Instant::now();
             while IsZoomed(hwnd).as_bool() && started.elapsed() < Duration::from_secs(1) {
                 std::thread::sleep(Duration::from_millis(20));

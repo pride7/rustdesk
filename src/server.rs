@@ -71,6 +71,8 @@ pub mod input_service {
 }
 
 #[cfg(windows)]
+mod app_background;
+#[cfg(windows)]
 pub mod app_window;
 mod connection;
 mod login_failure_check;

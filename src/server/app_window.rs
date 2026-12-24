@@ -5,6 +5,7 @@
 //! it, watches both, and puts the window back when the connection ends.
 
 use super::{
+    app_background::{AppBackground, Input},
     connection::ConnInner,
     service::Subscriber,
     video_service::{self, VideoSource},
@@ -14,11 +15,12 @@ use crate::platform::{
     win_app_capture::{AppCapturer, Frames, STATE_RUNNING},
     win_app_list,
     win_app_window::{self, Placement, Shown},
+    win_background_input::{is_in_front, leave_front_after_connecting, put_behind, Outcome},
     windows::{desktop_changed, run_as_user},
 };
 use base::message_proto::{
     app_window_state::State, AppWindowSize, AppWindowState, AppWindowTarget, AppWindowTargets,
-    DisplayInfo, Message, Misc, MouseEvent, OpenAppWindow,
+    DisplayInfo, KeyEvent, Message, Misc, MouseEvent, OpenAppWindow,
 };
 use hbb_common::{bail, log, ResultType};
 use std::{
@@ -55,11 +57,14 @@ pub fn create_capturer(conn_id: i32) -> ResultType<AppCapturer> {
 enum Command {
     Open(OpenAppWindow),
     Resize(AppWindowSize),
+    Background(bool),
 }
 
 #[derive(Default)]
 struct Shared {
     shown: Mutex<Option<Shown>>,
+    // Takes the input in the background mode, while a window is shown.
+    background: Mutex<Option<AppBackground>>,
     // The desktop does not take input, so none may go to what covers it.
     paused: AtomicBool,
     closed: AtomicBool,
@@ -84,7 +89,9 @@ pub fn accept_mouse(conn_id: i32, event: &mut MouseEvent) -> bool {
 /// The same for touch gestures, which carry no position.
 pub fn accept_pointer(conn_id: i32) -> bool {
     let shared = SHARED.lock().unwrap().get(&conn_id).cloned();
-    shared.map_or(true, |shared| shared.accept_key(true))
+    shared.map_or(true, |shared| {
+        shared.background.lock().unwrap().is_none() && shared.accept_key(true)
+    })
 }
 
 impl Shared {
@@ -93,6 +100,13 @@ impl Shared {
             MOUSE_TYPE_DOWN, MOUSE_TYPE_MASK, MOUSE_TYPE_MOVE, MOUSE_TYPE_MOVE_RELATIVE,
             MOUSE_TYPE_UP,
         };
+        if let Some(background) = self.background.lock().unwrap().as_ref() {
+            let up = event.mask & MOUSE_TYPE_MASK == MOUSE_TYPE_UP;
+            if up || !self.paused.load(Ordering::Relaxed) {
+                background.send(Input::Mouse(event.clone()));
+            }
+            return false;
+        }
         let mut lock = self.shown.lock().unwrap();
         let Some(shown) = lock.as_mut() else {
             return false;
@@ -137,6 +151,7 @@ impl AppWindowSession {
             server,
             shared: shared.clone(),
             size: None,
+            background: false,
             running: None,
             lost: None,
             state: State::Opening,
@@ -190,8 +205,19 @@ impl AppWindowSession {
         self.command(Command::Resize(size));
     }
 
+    pub fn set_background(&self, on: bool) {
+        self.command(Command::Background(on));
+    }
+
     /// Before a key or its release. False when it must not reach the desktop.
-    pub fn accept_key(&self, down: bool) -> bool {
+    pub fn accept_key(&self, event: &KeyEvent, press: bool) -> bool {
+        let down = event.down || press;
+        if let Some(background) = self.shared.background.lock().unwrap().as_ref() {
+            if !down || !self.shared.paused.load(Ordering::Relaxed) {
+                background.send(Input::Key(event.clone(), press));
+            }
+            return false;
+        }
         let shared = SHARED.lock().unwrap().get(&self.conn_id).cloned();
         shared.map_or(false, |shared| shared.accept_key(down))
     }
@@ -221,6 +247,7 @@ struct Keeper {
     server: ServerPtrWeak,
     shared: Arc<Shared>,
     size: Option<AppWindowSize>,
+    background: bool,
     running: Option<Running>,
     // Since when the window is gone, and what to look for again.
     lost: Option<(Instant, AppWindowTarget)>,
@@ -242,7 +269,9 @@ impl Keeper {
                     let shared = self.shared.clone();
                     let opened =
                         win_app_window::open(&target, || shared.closed.load(Ordering::Relaxed))
-                            .and_then(|(window, started)| self.start(target, window, !started));
+                            .and_then(|(window, started)| {
+                                self.start(target, window, !started, started)
+                            });
                     self.report(opened);
                 }
                 Ok(Command::Resize(size)) => {
@@ -251,6 +280,7 @@ impl Keeper {
                     }
                     self.size = Some(size);
                 }
+                Ok(Command::Background(on)) => self.set_background(on),
                 Err(RecvTimeoutError::Timeout) => self.watch(),
                 Err(RecvTimeoutError::Disconnected) => break,
             }
@@ -265,17 +295,76 @@ impl Keeper {
         }
     }
 
-    // Shows `window` to the controller.
-    fn start(&mut self, target: AppWindowTarget, window: i64, put_back: bool) -> ResultType<()> {
+    fn set_background(&mut self, on: bool) {
+        if self.background == on {
+            return;
+        }
+        self.background = on;
+        if on {
+            leave_front_after_connecting(crate::get_app_name());
+        }
+        let Some(running) = &self.running else {
+            return;
+        };
+        let (window, frames) = (running.window, running.frames.clone());
+        if on {
+            // The old one may have put the window above all others.
+            *self.shared.shown.lock().unwrap() = Some(Shown::new(window, frames.clone()));
+            self.start_background(window, true, frames);
+        } else {
+            self.stop_background();
+            frames.set_background(false);
+            win_app_window::bring_to_front(window);
+        }
+    }
+
+    // `came` as in `AppBackground::new`.
+    fn start_background(&mut self, window: i64, came: bool, frames: Arc<Frames>) {
+        let mut conn = self.conn.clone();
+        frames.set_background(true);
+        let background = AppBackground::new(window, came, frames, move |outcome| {
+            let (state, error) = match outcome {
+                Outcome::Done => return,
+                Outcome::Minimize => (State::Minimized, ""),
+                Outcome::NoClick => (State::NotInBackground, "click"),
+                Outcome::NoDrop => (State::NotInBackground, "drop"),
+                Outcome::SameProgram => (State::NotInBackground, "same_program"),
+            };
+            send_state(&mut conn, state, "", error);
+        });
+        *self.shared.background.lock().unwrap() = Some(background);
+    }
+
+    fn stop_background(&mut self) {
+        let background = self.shared.background.lock().unwrap().take();
+        // Not with the lock held: it waits for its thread.
+        drop(background);
+    }
+
+    // Shows `window` to the controller. `came` when it has just opened.
+    fn start(
+        &mut self,
+        target: AppWindowTarget,
+        window: i64,
+        put_back: bool,
+        came: bool,
+    ) -> ResultType<()> {
         let placement = put_back.then(|| Placement::of(window)).flatten();
-        if win_app_window::is_minimized(window) {
+        let was_minimized = win_app_window::is_minimized(window);
+        if was_minimized {
             win_app_window::unminimize(window);
             std::thread::sleep(TICK);
+        }
+        // Not one the other person works in already.
+        if self.background && (came || was_minimized) {
+            put_behind(window);
         }
         if let Some(size) = &self.size {
             win_app_window::resize(window, size);
         }
-        win_app_window::bring_to_front(window);
+        if !self.background {
+            win_app_window::bring_to_front(window);
+        }
         let frames = Arc::new(start_helper(window)?);
         let title = win_app_window::title(window);
         self.running = Some(Running {
@@ -296,6 +385,9 @@ impl Keeper {
                 self.send_size(size);
             }
         }
+        if self.background {
+            self.start_background(window, came, frames.clone());
+        }
         *self.shared.shown.lock().unwrap() = Some(Shown::new(window, frames));
         self.set_state(State::Shown, &title, "");
         if let Some(server) = self.server.upgrade() {
@@ -306,6 +398,7 @@ impl Keeper {
 
     fn stop(&mut self) {
         *self.shared.shown.lock().unwrap() = None;
+        self.stop_background();
         FRAMES.lock().unwrap().remove(&self.conn.id());
         if let Some(server) = self.server.upgrade() {
             let service = server.write().unwrap().remove_app_window(self.conn.id());
@@ -318,6 +411,10 @@ impl Keeper {
             running.frames.stop();
             if let Some(placement) = running.placement {
                 placement.restore(running.window);
+                // Unless the other person has begun to use it.
+                if self.background && !is_in_front(running.window) {
+                    put_behind(running.window);
+                }
             }
         }
     }
@@ -327,7 +424,7 @@ impl Keeper {
         self.shared.paused.store(paused, Ordering::Relaxed);
         if let Some((since, target)) = self.lost.take() {
             if let Some(window) = win_app_window::find(&target) {
-                let opened = self.start(target, window, true);
+                let opened = self.start(target, window, true, true);
                 self.report(opened);
             } else if since.elapsed() > NEXT_WINDOW_TIMEOUT {
                 self.set_state(State::Closed, "", "");
@@ -360,7 +457,7 @@ impl Keeper {
             log::warn!("The capture helper of the app window ended, start it again");
             let (target, placement) = (running.target.clone(), running.placement.take());
             self.stop();
-            let opened = self.start(target, window, false);
+            let opened = self.start(target, window, false, false);
             if let Some(running) = self.running.as_mut() {
                 running.placement = placement;
             }
@@ -368,8 +465,17 @@ impl Keeper {
             return;
         }
         if win_app_window::is_minimized(window) {
-            self.set_state(State::Minimized, "", "");
+            let theirs = matches!(
+                self.shared.background.lock().unwrap().as_ref(),
+                Some(background) if !background.was_clicked()
+            );
+            if !theirs {
+                self.set_state(State::Minimized, "", "");
+            }
             win_app_window::unminimize(window);
+            if self.background {
+                put_behind(window);
+            }
             return;
         }
         if let Some(shown) = self.shared.shown.lock().unwrap().as_mut() {
@@ -385,14 +491,7 @@ impl Keeper {
 
     fn set_state(&mut self, state: State, title: &str, error: &str) {
         self.state = state;
-        let mut misc = Misc::new();
-        misc.set_app_window_state(AppWindowState {
-            state: state.into(),
-            title: title.to_owned(),
-            error: error.to_owned(),
-            ..Default::default()
-        });
-        self.send(misc);
+        send_state(&mut self.conn, state, title, error);
     }
 
     fn send_size(&mut self, size: (usize, usize)) {
@@ -400,12 +499,19 @@ impl Keeper {
             self.conn.send(Arc::new(msg));
         }
     }
+}
 
-    fn send(&mut self, misc: Misc) {
-        let mut msg = Message::new();
-        msg.set_misc(misc);
-        self.conn.send(Arc::new(msg));
-    }
+fn send_state(conn: &mut ConnInner, state: State, title: &str, error: &str) {
+    let mut misc = Misc::new();
+    misc.set_app_window_state(AppWindowState {
+        state: state.into(),
+        title: title.to_owned(),
+        error: error.to_owned(),
+        ..Default::default()
+    });
+    let mut msg = Message::new();
+    msg.set_misc(misc);
+    conn.send(Arc::new(msg));
 }
 
 fn send_list(conn: &mut ConnInner, targets: Vec<AppWindowTarget>) {
