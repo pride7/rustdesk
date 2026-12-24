@@ -1183,7 +1183,7 @@ fn process_software_update_check_response(bytes: Bytes) -> ResultType<()> {
 }
 
 /// The pride7 release this build belongs to. Bump it with every release.
-pub(crate) const PRIDE7_RELEASE: &str = "v1.5.5-pride7.13";
+pub(crate) const PRIDE7_RELEASE: &str = "v1.5.5-pride7.14";
 
 // Not in upstream RustDesk. The update check only knows the official release,
 // so it would offer this fork's builds an official version, and an update
