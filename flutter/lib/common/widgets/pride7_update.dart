@@ -1,16 +1,19 @@
 // Not in upstream RustDesk. pride7 turns the official update check off (see
 // CHECK_OFFICIAL_UPDATES in src/common.rs), so it asks its own GitHub releases
-// instead, and only when the user clicks "Check for updates".
+// instead. src/updater/pride7.rs does the same for the notice on the home page
+// and for auto update.
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_hbb/common.dart';
 import 'package:flutter_hbb/desktop/widgets/setting_rows.dart';
+import 'package:flutter_hbb/desktop/widgets/update_progress.dart';
+import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:flutter_hbb/utils/http_service.dart' as http;
 import 'package:url_launcher/url_launcher_string.dart';
 
-/// The release this build belongs to. Bump it with every pride7 release.
-const String kPride7Release = 'v1.5.5-pride7.12';
+/// The release this build belongs to.
+final String kPride7Release = bind.mainGetCommonSync(key: 'pride7-release');
 const String kPride7ReleasesPage =
     'https://github.com/pride7/rustdesk/releases/latest';
 const String _latestReleaseApi =
@@ -131,6 +134,7 @@ Future<void> checkPride7Update(OverlayDialogManager dialogManager) async {
   dialogManager.dismissAll();
 
   final newer = tag != null && _isNewer(tag, kPride7Release);
+  final canInstall = (isWindows || isMacOS) && bind.mainIsInstalled();
   dialogManager.show((setState, close, context) {
     final String title;
     final Widget content;
@@ -154,7 +158,9 @@ Future<void> checkPride7Update(OverlayDialogManager dialogManager) async {
       content: content,
       actions: [
         if (newer) dialogButton('Cancel', onPressed: close, isOutline: true),
-        if (newer)
+        if (newer && canInstall)
+          dialogButton('Update', onPressed: () => handleUpdate(page)),
+        if (newer && !canInstall)
           dialogButton(
               mirrorDownload == null
                   ? 'Download'
@@ -162,7 +168,7 @@ Future<void> checkPride7Update(OverlayDialogManager dialogManager) async {
             close();
             launchUrlString(page, mode: LaunchMode.externalApplication);
           }),
-        if (newer && mirrorDownload != null)
+        if (newer && !canInstall && mirrorDownload != null)
           dialogButton('Download (China mirror)', onPressed: () {
             close();
             launchUrlString(mirrorDownload,
@@ -184,7 +190,7 @@ class Pride7UpdateRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return SettingRow(
       label: 'pride7',
-      note: const SelectionArea(child: Text(kPride7Release)),
+      note: SelectionArea(child: Text(kPride7Release)),
       trailing: SettingButton(
         label: translate('Check for updates'),
         onPressed: () => checkPride7Update(gFFI.dialogManager),

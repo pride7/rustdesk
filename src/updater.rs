@@ -1,5 +1,7 @@
 mod artifact;
 mod download;
+#[cfg(any(target_os = "windows", target_os = "macos"))]
+pub(crate) mod pride7;
 
 use crate::common::do_check_software_update;
 use artifact::verified_update_artifact_from_release_page_url;
@@ -194,7 +196,9 @@ fn check_update(manually: bool) -> ResultType<()> {
         return Ok(());
     }
     #[cfg(target_os = "windows")]
-    let update_msi = crate::platform::is_msi_installed()? && !crate::is_custom_client();
+    let update_msi = crate::common::CHECK_OFFICIAL_UPDATES
+        && crate::platform::is_msi_installed()?
+        && !crate::is_custom_client();
     #[cfg(not(target_os = "windows"))]
     let update_msi = false;
     if !(manually || config::Config::get_bool_option(keys::OPTION_ALLOW_AUTO_UPDATE)) {
@@ -206,6 +210,11 @@ fn check_update(manually: bool) -> ResultType<()> {
     if update_url.is_empty() {
         log::debug!("No update available.");
     } else {
+        #[cfg(target_os = "windows")]
+        if !manually && pride7::tried(&update_url) {
+            log::info!("Auto update already tried {update_url}");
+            return Ok(());
+        }
         let update_format = current_update_format(update_msi);
         if update_format == "unknown" {
             log::debug!("Automatic update is not supported on this platform.");
@@ -230,6 +239,8 @@ fn check_update(manually: bool) -> ResultType<()> {
         // No need to care about the downloaded file here, because it's rare case that the `conns` are empty
         // before the download, but not empty after the download.
         if has_no_active_conns() {
+            #[cfg(target_os = "windows")]
+            pride7::set_tried(&update_url);
             #[cfg(target_os = "windows")]
             update_new_version(update_msi, version, &file_path, &artifact.sha256);
             #[cfg(target_os = "macos")]
@@ -565,6 +576,10 @@ pub fn check_update_as_root() -> ResultType<bool> {
         log::info!("[root-update] No update available.");
         return Ok(false);
     }
+    if pride7::tried(&update_url) {
+        log::info!("[root-update] Already tried {update_url}");
+        return Ok(false);
+    }
     let query = current_update_artifact_query(false);
     let artifact = verified_update_artifact_from_release_page_url(&update_url, &query)?;
     let dmg_url = artifact.url.as_str();
@@ -624,6 +639,9 @@ pub fn check_update_as_root() -> ResultType<bool> {
     }
     // Install silently as root
     let result = crate::platform::update_from_dmg_as_root(&tmp_path, &artifact.version);
+    if result.is_ok() {
+        pride7::set_tried(&update_url);
+    }
     // Clean up download directory
     if let Err(e) = std::fs::remove_dir_all(&private_tmp) {
         log::warn!(

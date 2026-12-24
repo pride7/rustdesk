@@ -943,5 +943,6 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("The other person is using the same program now", "对方正在用同一个程序"),
         ("Try again when they are done with it", "等对方用完再试"),
         ("Use the real mouse", "改用真实鼠标"),
+        ("pride7-auto-update-tip", "有新版本时自动下载，没有人连接时安装"),
     ].iter().cloned().collect();
 }

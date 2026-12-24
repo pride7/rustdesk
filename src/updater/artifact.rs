@@ -104,6 +104,10 @@ pub(super) fn verified_update_artifact_from_release_page_url(
     update_url: &str,
     query: &UpdateArtifactQuery<'_>,
 ) -> ResultType<VerifiedUpdateArtifact> {
+    #[cfg(any(target_os = "windows", target_os = "macos"))]
+    if let Some(tag) = super::pride7::tag_of_page(update_url) {
+        return super::pride7::artifact(tag);
+    }
     let release_id = release_id_from_update_url(update_url)?;
     let display_version = display_version_from_release_id(&release_id)?;
     let expected_artifact_url_prefix =
@@ -121,7 +125,7 @@ pub(super) fn verified_update_artifact_from_release_page_url(
     crate::update_metadata::verify_update_metadata(&metadata_bytes, &signature_bytes, requirements)
 }
 
-fn fetch_update_sidecar_bytes(url: &str) -> ResultType<Vec<u8>> {
+pub(super) fn fetch_update_sidecar_bytes(url: &str) -> ResultType<Vec<u8>> {
     let client = create_http_client_with_url_strict(url)?;
     let mut response = client
         .get(url)
@@ -155,6 +159,10 @@ fn read_limited_response_bytes<R: Read>(
 }
 
 pub fn get_update_download_file_from_url(url: &str) -> Option<PathBuf> {
+    #[cfg(any(target_os = "windows", target_os = "macos"))]
+    if let Some(file) = super::pride7::file_of_download(url) {
+        return Some(std::env::temp_dir().join(file));
+    }
     let parsed = url::Url::parse(url).ok()?;
     // Check the raw prefix before Url normalizes default ports.
     if !url.starts_with("https://github.com/")
@@ -191,7 +199,7 @@ pub fn get_update_download_file_from_url(url: &str) -> Option<PathBuf> {
     Some(std::env::temp_dir().join(filename))
 }
 
-fn is_plain_update_filename(filename: &str) -> bool {
+pub(super) fn is_plain_update_filename(filename: &str) -> bool {
     if filename.is_empty()
         || filename.contains('/')
         || filename.contains('\\')
