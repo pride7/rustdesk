@@ -11,6 +11,8 @@ use serde_derive::Deserialize;
 use std::sync::OnceLock;
 
 mod artifact;
+#[cfg(any(target_os = "windows", target_os = "macos"))]
+mod pride7;
 
 #[cfg(target_os = "macos")]
 mod offline;
@@ -19,6 +21,8 @@ use artifact::{validate_artifact, validate_artifact_file_name, ArtifactUrlPolicy
 
 #[cfg(target_os = "macos")]
 pub(crate) use offline::{verify_offline_update_metadata, OfflineUpdateMetadataRequirements};
+#[cfg(any(target_os = "windows", target_os = "macos"))]
+pub(crate) use pride7::verify_pride7_metadata;
 
 const UPDATE_METADATA_SIGNATURE_CONTEXT: &[u8] = b"RustDesk update metadata v1\n";
 const UPDATE_APP: &str = "rustdesk";

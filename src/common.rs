@@ -1182,17 +1182,22 @@ fn process_software_update_check_response(bytes: Bytes) -> ResultType<()> {
     Ok(())
 }
 
+/// The pride7 release this build belongs to. Bump it with every release.
+pub(crate) const PRIDE7_RELEASE: &str = "v1.5.5-pride7.12";
+
 // Not in upstream RustDesk. The update check only knows the official release,
 // so it would offer this fork's builds an official version, and an update
 // installs it over them. The startup check, manual checks and auto update on
-// every platform all come through here.
-const CHECK_OFFICIAL_UPDATES: bool = false;
+// every platform all come through here, and ask for pride7 releases instead.
+pub(crate) const CHECK_OFFICIAL_UPDATES: bool = false;
 
 // No need to check `danger_accept_invalid_cert` for now.
 // Because the url is always `https://api.rustdesk.com/version/latest`.
 #[tokio::main(flavor = "current_thread")]
 pub async fn do_check_software_update() -> hbb_common::ResultType<()> {
     if !CHECK_OFFICIAL_UPDATES {
+        #[cfg(any(target_os = "windows", target_os = "macos"))]
+        tokio::task::spawn_blocking(crate::updater::pride7::check).await??;
         return Ok(());
     }
     let (request, url) =

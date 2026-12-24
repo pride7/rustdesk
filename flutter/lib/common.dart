@@ -4154,6 +4154,10 @@ void checkUpdate() {
       Timer(const Duration(seconds: 1), () async {
         bind.mainGetSoftwareUpdateUrl();
       });
+      // The main window can stay open for days.
+      Timer.periodic(const Duration(hours: 6), (_) {
+        bind.mainGetSoftwareUpdateUrl();
+      });
     }
   }
 }
