@@ -303,5 +303,6 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("app_background_off_tip", "Work in the app without taking the other person's mouse and keyboard"),
         ("app_background_on_tip", "The other person's mouse and keyboard are left alone. Click to use them for the app again."),
         ("app_background_tip", "The app works behind their windows, without their mouse and keyboard. Its menus and dialogs still show on their screen, and you share the clipboard."),
+        ("pride7-auto-update-tip", "New versions are downloaded and installed when nobody is connected"),
     ].iter().cloned().collect();
 }

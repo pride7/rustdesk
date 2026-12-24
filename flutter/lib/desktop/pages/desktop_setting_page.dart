@@ -2370,6 +2370,13 @@ class _AboutState extends State<_About> {
           _Card(title: '', children: [
             _infoRow('Version', version),
             const Pride7UpdateRow(),
+            // Also under General, where upstream has it.
+            if (!bind.isCustomClient() &&
+                bind.mainIsInstalled() &&
+                (isWindows ||
+                    (isMacOS && bind.mainIsInstalledDaemon(prompt: false))))
+              _OptionCheckBox(context, 'Auto update', kOptionAllowAutoUpdate,
+                  note: 'pride7-auto-update-tip'),
             _infoRow('Build Date', buildDate),
             if (!isWeb && fingerprint.isNotEmpty)
               _infoRow('Fingerprint', fingerprint),
@@ -2471,7 +2478,10 @@ bool settingsLockedAtFirst() =>
 
 Widget _switchRow(
     BuildContext context, String label, bool value, VoidCallback? onTap,
-    {bool? enabled, bool indented = false, Widget? labelSuffix}) {
+    {bool? enabled,
+    bool indented = false,
+    Widget? labelSuffix,
+    String? note}) {
   final canChange = enabled ?? onTap != null;
   return GestureDetector(
     behavior: HitTestBehavior.opaque,
@@ -2479,6 +2489,7 @@ Widget _switchRow(
     child: SettingRow(
       label: translate(label),
       labelSuffix: labelSuffix,
+      note: note == null ? null : Text(translate(note)),
       enabled: canChange,
       indented: indented,
       trailing: _MacSwitch(value: value, enabled: true),
@@ -2573,6 +2584,7 @@ Widget _OptionCheckBox(
   Future<void> Function(String, bool)? optSetter,
   // Optional widget rendered between the label and the trailing space.
   Widget? trailing,
+  String? note,
 }) {
   getOpt() => optGetter != null
       ? optGetter()
@@ -2612,6 +2624,7 @@ Widget _OptionCheckBox(
         indented: indented,
         labelSuffix:
             trailing ?? (ref.value ? checkedIcon?.marginOnly(left: 5) : null),
+        note: note,
       ));
 }
 

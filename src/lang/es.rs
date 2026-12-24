@@ -943,5 +943,6 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("The other person is using the same program now", "La otra persona está usando el mismo programa"),
         ("Try again when they are done with it", "Inténtelo de nuevo cuando termine"),
         ("Use the real mouse", "Usar el ratón real"),
+        ("pride7-auto-update-tip", "Las versiones nuevas se descargan e instalan cuando no hay nadie conectado"),
     ].iter().cloned().collect();
 }
