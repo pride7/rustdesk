@@ -203,6 +203,12 @@ impl LockModesHandler {
         let mut en = ENIGO.lock().unwrap();
         let event_caps_enabled = Self::is_modifier_enabled(key_event, ControlKey::CapsLock);
         let local_caps_enabled = en.get_key_state(enigo::Key::CapsLock);
+        #[cfg(target_os = "windows")]
+        let local_caps_enabled = if caps_lock_follows(key_event) {
+            event_caps_enabled
+        } else {
+            local_caps_enabled
+        };
         let caps_lock_changed = event_caps_enabled != local_caps_enabled;
         if caps_lock_changed {
             en.key_click(enigo::Key::CapsLock);
@@ -279,6 +285,38 @@ impl Drop for LockModesHandler {
         }
         if self.num_lock_changed {
             en.key_click(enigo::Key::NumLock);
+        }
+    }
+}
+
+// Not in upstream RustDesk, which switches Caps Lock for each key and back when the two
+// computers differ. Input methods notice every switch: the text comes late or gets lost.
+// Here Caps Lock follows the controlling side, with one switch when a letter shows a
+// difference. In map mode only letters carry the state, the other keys say nothing about it.
+#[inline]
+#[cfg(target_os = "windows")]
+fn caps_lock_follows(evt: &KeyEvent) -> bool {
+    evt.mode.enum_value() == Ok(KeyboardMode::Map)
+}
+
+#[cfg(target_os = "windows")]
+fn followed_caps_lock(evt: &KeyEvent) -> Option<bool> {
+    let Some(key_event::Union::Chr(code)) = evt.union else {
+        return None;
+    };
+    // An iOS client knows the state only when a key goes down.
+    (evt.down
+        && caps_lock_follows(evt)
+        && crate::keyboard::is_letter_rdev_key(&crate::keyboard::keycode_to_rdev_key(code)))
+    .then(|| LockModesHandler::is_modifier_enabled(evt, ControlKey::CapsLock))
+}
+
+#[cfg(target_os = "windows")]
+fn follow_caps_lock(evt: &KeyEvent) {
+    if let Some(enabled) = followed_caps_lock(evt) {
+        let mut en = ENIGO.lock().unwrap();
+        if en.get_key_state(enigo::Key::CapsLock) != enabled {
+            en.key_click(enigo::Key::CapsLock);
         }
     }
 }
@@ -2484,6 +2522,9 @@ pub fn handle_key_(evt: &KeyEvent) {
     #[cfg(target_os = "linux")]
     super::uinput::prepare_layout(evt);
 
+    #[cfg(target_os = "windows")]
+    follow_caps_lock(evt);
+
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
     let mut _lock_mode_handler = None;
     #[cfg(not(any(target_os = "android", target_os = "ios")))]
@@ -2828,5 +2869,42 @@ mod peer_abs_sample_tests {
         assert!(s.age_ms < 1_000);
         note_pointer_moved_without_absolute_sample();
         assert_eq!(last_peer_abs_sample(), None);
+    }
+}
+
+#[cfg(all(test, target_os = "windows"))]
+mod caps_lock_tests {
+    use super::*;
+
+    fn map_key(scan_code: u32, down: bool, caps_lock: bool) -> KeyEvent {
+        let mut evt = KeyEvent {
+            mode: KeyboardMode::Map.into(),
+            down,
+            ..Default::default()
+        };
+        evt.set_chr(scan_code);
+        if caps_lock {
+            evt.modifiers.push(ControlKey::CapsLock.into());
+        }
+        evt
+    }
+
+    #[test]
+    fn a_letter_brings_the_caps_lock_state_of_the_controlling_side() {
+        const A: u32 = 0x1E;
+        assert_eq!(followed_caps_lock(&map_key(A, true, true)), Some(true));
+        assert_eq!(followed_caps_lock(&map_key(A, true, false)), Some(false));
+        assert_eq!(followed_caps_lock(&map_key(A, false, false)), None);
+    }
+
+    #[test]
+    fn other_keys_leave_caps_lock_alone() {
+        const CAPS_LOCK: u32 = 0x3A;
+        const DIGIT_1: u32 = 0x02;
+        const SPACE: u32 = 0x39;
+        const NUMPAD_1: u32 = 0x4F;
+        for code in [CAPS_LOCK, DIGIT_1, SPACE, NUMPAD_1] {
+            assert_eq!(followed_caps_lock(&map_key(code, true, false)), None);
+        }
     }
 }
